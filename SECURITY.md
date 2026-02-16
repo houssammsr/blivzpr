@@ -9,6 +9,7 @@ If you discover a security vulnerability in Blivz, please report it responsibly.
 Instead, email us at: **security@blivz.com**
 
 Please include:
+
 - A description of the vulnerability
 - Steps to reproduce the issue
 - The potential impact
@@ -18,9 +19,9 @@ We will acknowledge your report within **48 hours** and aim to provide a fix or 
 
 ## Supported Versions
 
-| Version | Supported |
-|---------|-----------|
-| Latest release | Yes |
+| Version        | Supported   |
+| -------------- | ----------- |
+| Latest release | Yes         |
 | Older releases | Best effort |
 
 ## Scope
