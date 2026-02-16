@@ -1,6 +1,6 @@
 <p align="center">
-  <h1 align="center">Blivz</h1>
-  <p align="center">The open-source Clay.com alternative — every GTM data point imaginable, in one place.</p>
+  <h1 align="center">blivz</h1>
+  <p align="center">blivz is a data enrichment and prospecting platform for Go-To-Market teams. Upload your data, enrich it with AI-powered agents and 75+ data providers, and act on it.</p>
 </p>
 
 <p align="center">
@@ -12,7 +12,7 @@
 
 ---
 
-Blivz is a data enrichment and prospecting platform for Go-To-Market teams. Upload your data, enrich it with AI-powered agents and 75+ data providers, and act on it — all from a spreadsheet-like interface.
+blivz is a data enrichment and prospecting platform for Go-To-Market teams. Upload your data, enrich it with AI-powered agents and 75+ data providers, and act on it — all from a spreadsheet-like interface.
 
 ## Features
 
@@ -23,51 +23,24 @@ Blivz is a data enrichment and prospecting platform for Go-To-Market teams. Uplo
 - **HTTP API Columns** — Call any REST API and map responses to columns
 - **Conditional Logic** — Run enrichments only when conditions match
 - **Real-time Updates** — WebSocket-powered live progress tracking
-- **BYOK (Bring Your Own Keys)** — Use your own API keys for data providers, fully encrypted at rest (AES-256-GCM)
+- **BYOK (Bring Your Own Keys)** — Use your own API keys for providers
 - **AI Text Generation** — Generate personalized content from your data using templates
 - **Web Scraping** — Extract data from any website with Crawl4AI
 
-## Architecture
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│                     Next.js 15 Frontend                     │
-│              (React 19 · Shadcn/UI · AG Grid)               │
-└──────────┬──────────────────┬───────────────────┬───────────┘
-           │                  │                   │
-           ▼                  ▼                   ▼
-┌──────────────────┐ ┌───────────────┐ ┌──────────────────────┐
-│  AWS Lambda      │ │  Cloudflare   │ │  Neon PostgreSQL     │
-│  Backend         │ │  Workers      │ │  (Dual DB)           │
-│                  │ │               │ │                      │
-│  • Orchestrator  │ │  • CSV Import │ │  • Auth DB           │
-│  • AI Workers    │ │  • R2 Storage │ │  • Features DB       │
-│  • WebSocket API │ │               │ │                      │
-│  • SQS Queues    │ └───────────────┘ └──────────────────────┘
-│  • DynamoDB      │
-└──────────────────┘
-           │
-           ▼ (optional)
-┌──────────────────┐
-│  Crawl4AI on K8s │
-│  (Civo Cloud)    │
-└──────────────────┘
-```
-
 ## Tech Stack
 
-| Layer | Technology |
-|-------|-----------|
-| Frontend | Next.js 15, React 19, TailwindCSS v4, Shadcn/UI, AG Grid |
-| Backend | Next.js API Routes, AWS Lambda (Python 3.11) |
-| AI/ML | Vercel AI SDK, Pydantic AI, LangGraph, Google Gemini, OpenAI |
-| Database | Neon PostgreSQL (serverless), DynamoDB, Drizzle ORM |
-| Auth | Better Auth (GitHub & Google OAuth) |
-| Queue | Upstash QStash, AWS SQS |
-| Cache | Upstash Redis |
-| Storage | Cloudflare R2 |
-| Workers | Cloudflare Workers (Hono) |
-| Infra | AWS SAM, Kubernetes (Civo) |
+| Layer    | Technology                                                   |
+| -------- | ------------------------------------------------------------ |
+| Frontend | Next.js 15, React 19, TailwindCSS v4, Shadcn/UI, AG Grid     |
+| Backend  | Next.js API Routes, AWS Lambda (Python 3.11)                 |
+| AI/ML    | Vercel AI SDK, Pydantic AI, LangGraph, Google Gemini, OpenAI |
+| Database | Neon PostgreSQL (serverless), DynamoDB, Drizzle ORM          |
+| Auth     | Better Auth (GitHub & Google OAuth)                          |
+| Queue    | Upstash QStash, AWS SQS                                      |
+| Cache    | Upstash Redis                                                |
+| Storage  | Cloudflare R2                                                |
+| Workers  | Cloudflare Workers (Hono)                                    |
+| Infra    | AWS SAM, Kubernetes (Civo)                                   |
 
 ## Getting Started
 
@@ -106,11 +79,11 @@ The app will be running at `http://localhost:3000`.
 
 Each backend service has its own setup guide:
 
-| Service | Guide |
-|---------|-------|
+| Service                | Guide                                                                                          |
+| ---------------------- | ---------------------------------------------------------------------------------------------- |
 | AWS Enrichment Backend | [`ai-enrichement-aws/aws-backend-quickstart.md`](ai-enrichement-aws/aws-backend-quickstart.md) |
-| CSV Import Worker | [`csv-import-worker/QUICKSTART.md`](csv-import-worker/QUICKSTART.md) |
-| Crawl4AI (optional) | [`civo-crawl4ai/README.md`](civo-crawl4ai/README.md) |
+| CSV Import Worker      | [`csv-import-worker/QUICKSTART.md`](csv-import-worker/QUICKSTART.md)                           |
+| Crawl4AI (optional)    | [`civo-crawl4ai/README.md`](civo-crawl4ai/README.md)                                           |
 
 ### Adding Integrations
 
