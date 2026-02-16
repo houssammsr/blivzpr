@@ -1,0 +1,26 @@
+{
+    "type": "company_evaluated",
+    "job_id": "job_4196cd967ae1",
+    "company": {
+      "name": "Stripe",
+      "domain": "stripe.com", 
+      "description": "Online payment processing platform",
+      "industry": "Fintech",
+      "location": "San Francisco, CA",
+      "listset_item_id": "uuid-here"
+    },
+    "evaluation": {
+      "overall_score": 0.85,
+      "meets_all_criteria": true,
+      "criteria_results": [
+        {
+          "criterion": "Has raised funding in the last 2 years",
+          "satisfied": "yes",
+          "confidence": 0.95,
+          "reasoning": "Series C funding round of $600M in March 2023",
+          "sources": ["crunchbase.com", "techcrunch.com"],
+          "criteria_id": "uuid-here"
+        }
+      ]
+    },
+  }

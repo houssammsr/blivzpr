@@ -1,0 +1,5 @@
+# Never commit actual secrets
+secrets.yaml
+
+# Kubernetes generated files
+*.kubeconfig

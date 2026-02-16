@@ -1,0 +1,574 @@
+# Adding New Integrations
+
+This guide walks you through adding a new third-party API integration to the application. We'll use **ZeroBounce** as an example.
+
+---
+
+## Overview
+
+Adding a new integration involves:
+1. **Research** - Understanding the provider's API
+2. **Frontend Registry** - Define the integration in the UI
+3. **Backend Worker** - Implement the API call handler
+4. **Testing** - Verify end-to-end functionality
+5. **Deployment** - Deploy AWS Lambda changes
+
+---
+
+## Step 1: Research the Provider API
+
+Before coding, gather these details:
+
+### Required Information
+- **API Endpoint URL** (e.g., `https://api.zerobounce.net/v2/validate`)
+- **HTTP Method** (GET, POST, PUT, DELETE)
+- **Authentication Method**:
+  - Header-based (e.g., `X-API-Key: your_key`)
+  - Query parameter (e.g., `?api_key=your_key`)
+  - Bearer token
+- **Required Inputs** (e.g., email, domain, name)
+- **Response Structure** (what fields are returned)
+- **Rate Limits** (requests per second/minute)
+
+### Example: ZeroBounce Research
+```
+Endpoint: GET https://api.zerobounce.net/v2/validate
+Auth: Query parameter (api_key)
+Inputs: email (required)
+Response: { status, sub_status, free_email, domain, firstname, lastname, ... }
+Rate Limit: 80,000 requests per 10 seconds
+```
+
+### Where to Find This Info
+- Official API documentation
+- Use `context7` MCP tool for docs
+- Web search for provider API guides
+
+---
+
+## Step 2: Add to Frontend Registry
+
+File: `src/lib/integrations/registry.ts`
+
+### 2.1 Add the Provider (if new)
+
+If the provider doesn't exist, add it to the `PROVIDERS` object:
+
+```typescript
+export const PROVIDERS: Record<string, IntegrationProvider> = {
+  // ... existing providers
+  
+  zerobounce: {
+    key: 'zerobounce',
+    name: 'ZeroBounce',
+    description: 'Email validation and deliverability platform',
+    website: 'https://zerobounce.net',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
+};
+```
+
+**Fields:**
+- `key` - Lowercase identifier (used in integration keys)
+- `name` - Display name
+- `description` - Short description
+- `website` - Provider's website
+- `authType` - Always `'api_key'` for now
+- `authLabel` - What to call the key in the UI (e.g., "API Key", "Access Token")
+
+### 2.2 Add the Integration Definition
+
+Add to the `INTEGRATIONS` array:
+
+```typescript
+export const INTEGRATIONS: IntegrationDefinition[] = [
+  // ... existing integrations
+  
+  {
+    key: 'zerobounce.validate_email',
+    providerKey: 'zerobounce',
+    actionKey: 'validate_email',
+    name: 'Validate Email',
+    description: 'Validate an email address and get detailed deliverability information',
+    tags: ['email validation', 'email verification', 'deliverability', 'zerobounce', 'bounce'],
+    inputs: [
+      {
+        key: 'email',
+        label: 'Email Address',
+        description: 'The email address to validate',
+        required: true,
+        type: 'email',
+        placeholder: 'e.g., john@example.com',
+      },
+    ],
+    output: {
+      primaryField: 'status',
+      storeMode: 'full_object',
+    },
+    endpoint: {
+      method: 'GET',
+      url: 'https://api.zerobounce.net/v2/validate',
+      authHeader: 'api_key', // Note: For query param auth, still define here
+    },
+    rateLimit: {
+      requestsPerSecond: 8000,
+    },
+  },
+];
+```
+
+**Key Fields Explained:**
+
+- **`key`** - Unique identifier: `"provider.action"` (e.g., `"zerobounce.validate_email"`)
+- **`providerKey`** - Must match a provider key in `PROVIDERS`
+- **`actionKey`** - Action identifier (part after the dot)
+- **`name`** - Display name in UI
+- **`description`** - Shown in integration search
+- **`tags`** - For search functionality (include provider name, action type, keywords)
+
+**Inputs:**
+- Each input maps to an API parameter
+- `key` - Parameter name (matches what the API expects)
+- `type` - One of: `'string'`, `'email'`, `'url'`, `'number'`
+- `required` - Whether the field must be mapped
+- `placeholder` - Example value
+
+**Output:**
+- `primaryField` - The main result field to display (e.g., `"email"`, `"status"`)
+- `storeMode` - `'full_object'` stores entire API response, `'primary_only'` stores just the primary field
+
+**Endpoint:**
+- `method` - HTTP method
+- `url` - Full API endpoint URL
+- `authHeader` - For header auth, the header name (e.g., `"X-KEY"`). For query param auth, set to the param name (e.g., `"api_key"`)
+
+**Rate Limit:**
+- Optional, for display purposes
+- `requestsPerSecond` or `requestsPerMinute`
+
+---
+
+## Step 3: Add to AWS Worker Registry
+
+File: `ai-enrichement-aws/lambdas/integration-worker/services/integration_service.py`
+
+### 3.1 Add to INTEGRATIONS Dict
+
+```python
+INTEGRATIONS = {
+    # ... existing integrations
+    
+    # ZeroBounce integrations
+    'zerobounce.validate_email': {
+        'endpoint': 'https://api.zerobounce.net/v2/validate',
+        'method': 'GET',
+        'auth_type': 'query_param',  # or 'header'
+        'auth_param': 'api_key',      # query param name or header name
+        'input_keys': ['email'],
+    },
+}
+```
+
+**Fields:**
+- `endpoint` - API endpoint URL
+- `method` - HTTP method
+- `auth_type` - `'header'` or `'query_param'`
+- `auth_param` - Header name (e.g., `'X-KEY'`) or query param name (e.g., `'api_key'`)
+- `input_keys` - List of input parameter names
+
+### 3.2 Route to Provider Handler
+
+In `execute_integration()` method, add the provider routing:
+
+```python
+# Execute provider-specific handler
+provider = integration_key.split('.')[0]
+
+if provider == 'prospeo':
+    return await self._execute_prospeo(...)
+elif provider == 'zerobounce':
+    return await self._execute_zerobounce(...)
+else:
+    raise IntegrationError(f"Unknown provider: {provider}")
+```
+
+### 3.3 Implement Provider Handler
+
+Add a new method for the provider:
+
+```python
+async def _execute_zerobounce(
+    self,
+    integration_key: str,
+    integration: Dict[str, Any],
+    inputs: Dict[str, str],
+    api_key: str
+) -> Dict[str, Any]:
+    """
+    Execute a ZeroBounce API request.
+    ZeroBounce uses query parameter authentication.
+    """
+    endpoint = integration['endpoint']
+    
+    # Build query parameters - ZeroBounce uses api_key as query param
+    params = {
+        'api_key': api_key,
+        'email': inputs.get('email', ''),
+    }
+    
+    logger.info(f"ZeroBounce API call: GET {endpoint}")
+    logger.info(f"Request params: email={params.get('email', '')[:30]}...")
+    
+    try:
+        response = await self.client.get(
+            endpoint,
+            params=params
+        )
+        
+        # Check for rate limiting
+        if response.status_code == 429:
+            retry_after = response.headers.get('Retry-After', '60')
+            raise RateLimitError(f"Rate limited by ZeroBounce. Retry after {retry_after}s")
+        
+        # Check for errors
+        if response.status_code >= 400:
+            error_text = response.text[:500]
+            logger.error(f"ZeroBounce API error: {response.status_code} - {error_text}")
+            raise IntegrationError(f"ZeroBounce API error: {response.status_code}")
+        
+        # Parse response
+        result = response.json()
+        
+        # Check for API-level errors (some APIs return 200 with error in body)
+        if 'error' in result and result['error']:
+            error_msg = result.get('error', 'Unknown error')
+            logger.error(f"ZeroBounce API returned error: {error_msg}")
+            raise IntegrationError(f"ZeroBounce error: {error_msg}")
+        
+        logger.info(f"ZeroBounce response received, status: {result.get('status', 'unknown')}")
+        
+        return result
+        
+    except httpx.TimeoutException:
+        raise IntegrationError("ZeroBounce API request timed out")
+    except httpx.RequestError as e:
+        raise IntegrationError(f"ZeroBounce API request failed: {str(e)}")
+```
+
+### Handler Patterns
+
+**For Header Authentication (e.g., Prospeo):**
+```python
+headers = {
+    'Content-Type': 'application/json',
+    'X-KEY': api_key,  # or whatever the auth header is
+}
+
+if method == 'POST':
+    response = await self.client.post(
+        endpoint,
+        headers=headers,
+        json=body
+    )
+else:
+    response = await self.client.get(
+        endpoint,
+        headers=headers,
+        params=body
+    )
+```
+
+**For Query Param Authentication (e.g., ZeroBounce):**
+```python
+params = {
+    'api_key': api_key,
+    'email': inputs.get('email', ''),
+    # ... other params
+}
+
+response = await self.client.get(
+    endpoint,
+    params=params
+)
+```
+
+**For POST with JSON Body:**
+```python
+body = {
+    'full_name': inputs.get('full_name', ''),
+    'company': inputs.get('company', ''),
+}
+
+response = await self.client.post(
+    endpoint,
+    headers=headers,
+    json=body
+)
+```
+
+---
+
+## Step 4: Testing the Integration
+
+### 4.1 Frontend Testing (No Deployment Needed)
+
+1. **Restart the dev server** to load registry changes
+2. Navigate to your list
+3. **Add Column** → **Integrations** → Search for your integration
+4. Select the integration
+5. **Create Connection**:
+   - Enter your API key
+   - Give it a name
+   - Save
+6. **Map Inputs**:
+   - Select source columns for each input
+   - Preview sample data
+7. **Run on Test Row**:
+   - Optionally add a conditional formula
+   - Click "Run"
+8. **Verify Results**:
+   - Check the column for the result
+   - Inspect the full JSON response
+
+### 4.2 Backend Testing (Requires Deployment)
+
+**Before AWS testing works, you must deploy the Lambda:**
+
+```powershell
+cd ai-enrichement-aws
+.\set-up\deploy-stack.ps1
+```
+
+**CloudWatch Logs:**
+- Lambda: `integration-worker`
+- Log Group: `/aws/lambda/apscrape-integration-worker`
+- Look for your integration key in logs
+
+**Common Issues:**
+- **401/403 errors** - API key is invalid or expired
+- **400 errors** - Check input parameter names and format
+- **Timeout** - API is slow or endpoint is wrong
+- **Rate limit (429)** - Too many requests, check rate limiting
+
+---
+
+## Step 5: Deployment
+
+### Deploy Lambda Changes
+
+```powershell
+cd ai-enrichement-aws
+.\set-up\deploy-stack.ps1
+```
+
+This will:
+1. Build the Lambda functions
+2. Package dependencies
+3. Upload to S3
+4. Update CloudFormation stack
+5. Update Lambda function code
+
+**Verify Deployment:**
+```powershell
+aws lambda get-function --function-name apscrape-integration-worker
+```
+
+---
+
+## Common Patterns
+
+### Multiple Actions for One Provider
+
+If a provider has multiple actions (e.g., Prospeo has `find_email`, `verify_email`, `domain_search`):
+
+1. Add the provider once
+2. Add multiple integration definitions with different `actionKey`
+3. In the worker handler, branch based on `integration_key`:
+
+```python
+async def _execute_prospeo(self, integration_key, integration, inputs, api_key):
+    endpoint = integration['endpoint']
+    
+    if integration_key == 'prospeo.find_email':
+        body = {
+            'full_name': inputs.get('full_name', ''),
+            'company': inputs.get('company', ''),
+        }
+    elif integration_key == 'prospeo.verify_email':
+        body = {
+            'email': inputs.get('email', ''),
+        }
+    # ... etc
+    
+    response = await self.client.post(endpoint, headers=headers, json=body)
+    return response.json()
+```
+
+### Optional Inputs
+
+Some API parameters are optional. You can mark them as `required: false` in the frontend:
+
+```typescript
+inputs: [
+  {
+    key: 'email',
+    label: 'Email Address',
+    required: true,
+    type: 'email',
+  },
+  {
+    key: 'ip_address',
+    label: 'IP Address (Optional)',
+    required: false,
+    type: 'string',
+  },
+]
+```
+
+In the worker, only include the param if it has a value:
+
+```python
+params = {'email': inputs.get('email', '')}
+
+# Only add ip_address if present
+if inputs.get('ip_address'):
+    params['ip_address'] = inputs['ip_address']
+```
+
+### Handling Different Response Structures
+
+**Simple String Response:**
+```typescript
+output: {
+  primaryField: 'email',
+  storeMode: 'primary_only',  // Only store the email string
+}
+```
+
+**Complex Object Response:**
+```typescript
+output: {
+  primaryField: 'status',
+  storeMode: 'full_object',  // Store entire { status, sub_status, ... }
+}
+```
+
+The `primaryField` is what shows in the data grid cell. The full object is always accessible by clicking the cell.
+
+---
+
+## Checklist
+
+Before considering an integration complete:
+
+- [ ] Frontend registry updated with provider (if new)
+- [ ] Frontend registry updated with integration definition
+- [ ] AWS worker registry updated with integration config
+- [ ] AWS worker provider handler implemented
+- [ ] Tested locally (frontend only)
+- [ ] Deployed Lambda changes
+- [ ] Tested end-to-end with real API key
+- [ ] Verified error handling (invalid key, rate limit, etc.)
+- [ ] Checked CloudWatch logs for any errors
+- [ ] Documented any special requirements (API limits, credit costs, etc.)
+
+---
+
+## Example: Complete ZeroBounce Implementation
+
+### Frontend (`src/lib/integrations/registry.ts`)
+
+```typescript
+export const PROVIDERS = {
+  // ...
+  zerobounce: {
+    key: 'zerobounce',
+    name: 'ZeroBounce',
+    description: 'Email validation and deliverability platform',
+    website: 'https://zerobounce.net',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
+};
+
+export const INTEGRATIONS = [
+  // ...
+  {
+    key: 'zerobounce.validate_email',
+    providerKey: 'zerobounce',
+    actionKey: 'validate_email',
+    name: 'Validate Email',
+    description: 'Validate an email address and get detailed deliverability information',
+    tags: ['email validation', 'email verification', 'deliverability', 'zerobounce', 'bounce'],
+    inputs: [
+      {
+        key: 'email',
+        label: 'Email Address',
+        description: 'The email address to validate',
+        required: true,
+        type: 'email',
+        placeholder: 'e.g., john@example.com',
+      },
+    ],
+    output: {
+      primaryField: 'status',
+      storeMode: 'full_object',
+    },
+    endpoint: {
+      method: 'GET',
+      url: 'https://api.zerobounce.net/v2/validate',
+      authHeader: 'api_key',
+    },
+    rateLimit: {
+      requestsPerSecond: 8000,
+    },
+  },
+];
+```
+
+### Backend (`integration_service.py`)
+
+```python
+INTEGRATIONS = {
+    # ...
+    'zerobounce.validate_email': {
+        'endpoint': 'https://api.zerobounce.net/v2/validate',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'api_key',
+        'input_keys': ['email'],
+    },
+}
+
+# In execute_integration():
+elif provider == 'zerobounce':
+    return await self._execute_zerobounce(...)
+
+# New handler method:
+async def _execute_zerobounce(self, integration_key, integration, inputs, api_key):
+    params = {
+        'api_key': api_key,
+        'email': inputs.get('email', ''),
+    }
+    
+    response = await self.client.get(integration['endpoint'], params=params)
+    
+    if response.status_code >= 400:
+        raise IntegrationError(f"ZeroBounce error: {response.status_code}")
+    
+    result = response.json()
+    
+    if 'error' in result and result['error']:
+        raise IntegrationError(f"ZeroBounce: {result['error']}")
+    
+    return result
+```
+
+---
+
+## Need Help?
+
+- Check existing integrations (Prospeo) for patterns
+- Review CloudWatch logs for debugging
+- Test with a free API tier first before using paid credits

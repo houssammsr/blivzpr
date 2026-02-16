@@ -1,0 +1,13 @@
+# HTTP client for making API requests
+httpx==0.27.0
+
+# PostgreSQL async driver
+asyncpg==0.29.0
+
+# SQLAlchemy for database ORM with async support
+sqlalchemy[asyncio]==2.0.23
+
+# Cryptography for AES-256-GCM decryption
+cryptography==41.0.7
+
+# AWS SDK (already included in Lambda runtime, but listing for clarity)

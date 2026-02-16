@@ -1,0 +1,16 @@
+# Orchestrator Lambda Dependencies
+
+# Data validation and parsing
+pydantic>=2.5.0
+email-validator>=2.0.0  # Required for pydantic EmailStr validation
+
+# Database connection (Neon Postgres with async support)
+sqlalchemy[asyncio]>=2.0.0
+asyncpg>=0.29.0
+
+# Encryption (for user API key decryption)
+cryptography>=41.0.0
+
+# Note: boto3/botocore provided by AWS Lambda runtime
+# Used for: DynamoDB, SQS, Secrets Manager, API Gateway Management
+# No need to include in requirements.txt

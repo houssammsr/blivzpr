@@ -1,0 +1,868 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+      "title": "AI Company Discovery API",
+      "description": "API for AI-powered company discovery and evaluation",
+      "version": "1.0.0"
+    },
+    "paths": {
+      "/api/v1/discovery/submit": {
+        "post": {
+          "tags": [
+            "Company Discovery"
+          ],
+          "summary": "Submit Discovery Job",
+          "description": "Submit a new company discovery job for background processing",
+          "operationId": "submit_discovery_job_api_v1_discovery_submit_post",
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyDiscoveryRequest"
+                }
+              }
+            },
+            "required": true
+          },
+          "responses": {
+            "200": {
+              "description": "Successful Response",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/JobSubmissionResponse"
+                  }
+                }
+              }
+            },
+            "422": {
+              "description": "Validation Error",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/v1/discovery/status/{job_id}": {
+        "get": {
+          "tags": [
+            "Company Discovery"
+          ],
+          "summary": "Get Job Status",
+          "description": "Get the current status of a discovery job",
+          "operationId": "get_job_status_api_v1_discovery_status__job_id__get",
+          "parameters": [
+            {
+              "name": "job_id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string",
+                "title": "Job Id"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Successful Response",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/JobStatusResponse"
+                  }
+                }
+              }
+            },
+            "422": {
+              "description": "Validation Error",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/v1/discovery/result/{job_id}": {
+        "get": {
+          "tags": [
+            "Company Discovery"
+          ],
+          "summary": "Get Job Result",
+          "description": "Get the complete results of a completed discovery job",
+          "operationId": "get_job_result_api_v1_discovery_result__job_id__get",
+          "parameters": [
+            {
+              "name": "job_id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string",
+                "title": "Job Id"
+              }
+            },
+            {
+              "name": "user_id",
+              "in": "query",
+              "required": true,
+              "schema": {
+                "type": "string",
+                "title": "User Id"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Successful Response",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/JobResultResponse"
+                  }
+                }
+              }
+            },
+            "422": {
+              "description": "Validation Error",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/v1/discovery/cancel/{job_id}": {
+        "delete": {
+          "tags": [
+            "Company Discovery"
+          ],
+          "summary": "Cancel Job",
+          "description": "Cancel a running discovery job",
+          "operationId": "cancel_job_api_v1_discovery_cancel__job_id__delete",
+          "parameters": [
+            {
+              "name": "job_id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string",
+                "title": "Job Id"
+              }
+            },
+            {
+              "name": "user_id",
+              "in": "query",
+              "required": true,
+              "schema": {
+                "type": "string",
+                "title": "User Id"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Successful Response",
+              "content": {
+                "application/json": {
+                  "schema": {
+  
+                  }
+                }
+              }
+            },
+            "422": {
+              "description": "Validation Error",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/v1/discovery/stream/{job_id}": {
+        "get": {
+          "tags": [
+            "Company Discovery"
+          ],
+          "summary": "Stream Job Updates",
+          "description": "Stream real-time job updates via Server-Sent Events (SSE)",
+          "operationId": "stream_job_updates_api_v1_discovery_stream__job_id__get",
+          "parameters": [
+            {
+              "name": "job_id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string",
+                "title": "Job Id"
+              }
+            },
+            {
+              "name": "user_id",
+              "in": "query",
+              "required": true,
+              "schema": {
+                "type": "string",
+                "title": "User Id"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Successful Response",
+              "content": {
+                "application/json": {
+                  "schema": {
+  
+                  }
+                }
+              }
+            },
+            "422": {
+              "description": "Validation Error",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/v1/health/": {
+        "get": {
+          "tags": [
+            "Health"
+          ],
+          "summary": "Health Check",
+          "description": "Check health status of all services",
+          "operationId": "health_check_api_v1_health__get",
+          "responses": {
+            "200": {
+              "description": "Successful Response",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HealthCheckResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/v1/health/ready": {
+        "get": {
+          "tags": [
+            "Health"
+          ],
+          "summary": "Readiness Check",
+          "description": "Check if the service is ready to accept requests",
+          "operationId": "readiness_check_api_v1_health_ready_get",
+          "responses": {
+            "200": {
+              "description": "Successful Response",
+              "content": {
+                "application/json": {
+                  "schema": {
+  
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api/v1/health/live": {
+        "get": {
+          "tags": [
+            "Health"
+          ],
+          "summary": "Liveness Check",
+          "description": "Simple liveness check",
+          "operationId": "liveness_check_api_v1_health_live_get",
+          "responses": {
+            "200": {
+              "description": "Successful Response",
+              "content": {
+                "application/json": {
+                  "schema": {
+  
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/": {
+        "get": {
+          "summary": "Root",
+          "description": "Root endpoint",
+          "operationId": "root__get",
+          "responses": {
+            "200": {
+              "description": "Successful Response",
+              "content": {
+                "application/json": {
+                  "schema": {
+  
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/api": {
+        "get": {
+          "summary": "Api Info",
+          "description": "API information endpoint",
+          "operationId": "api_info_api_get",
+          "responses": {
+            "200": {
+              "description": "Successful Response",
+              "content": {
+                "application/json": {
+                  "schema": {
+  
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "components": {
+      "schemas": {
+        "CompanyDiscoveryRequest": {
+          "properties": {
+            "query": {
+              "type": "string",
+              "title": "Query",
+              "description": "Search query for finding companies"
+            },
+            "target_company_range": {
+              "$ref": "#/components/schemas/TargetCompanyRange",
+              "description": "Target number of companies to find",
+              "default": "\u003C25"
+            },
+            "evaluation_mode": {
+              "$ref": "#/components/schemas/EvaluationMode",
+              "description": "Evaluation strategy to use",
+              "default": "progressive"
+            },
+            "workflow_type": {
+              "$ref": "#/components/schemas/WorkflowType",
+              "description": "Workflow type (progressive or traditional)",
+              "default": "progressive"
+            },
+            "user_id": {
+              "type": "string",
+              "title": "User Id",
+              "description": "User ID for the request"
+            },
+            "enable_streaming": {
+              "type": "boolean",
+              "title": "Enable Streaming",
+              "description": "Enable real-time streaming of results",
+              "default": true
+            },
+            "deep_verification": {
+              "type": "boolean",
+              "title": "Deep Verification",
+              "description": "Enable deep verification for companies",
+              "default": true
+            },
+            "max_iterations": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Max Iterations",
+              "description": "Maximum iterations for progressive workflow"
+            }
+          },
+          "type": "object",
+          "required": [
+            "query",
+            "user_id"
+          ],
+          "title": "CompanyDiscoveryRequest",
+          "description": "Request model for company discovery",
+          "example": {
+            "deep_verification": true,
+            "enable_streaming": true,
+            "evaluation_mode": "PROGRESSIVE",
+            "query": "AI companies building developer tools in San Francisco",
+            "target_company_range": "MEDIUM",
+            "user_id": "user_123",
+            "workflow_type": "PROGRESSIVE"
+          }
+        },
+        "CompanyResult": {
+          "properties": {
+            "company_name": {
+              "type": "string",
+              "title": "Company Name"
+            },
+            "website": {
+              "type": "string",
+              "title": "Website"
+            },
+            "description": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Description"
+            },
+            "confidence_score": {
+              "type": "number",
+              "title": "Confidence Score"
+            },
+            "criteria_met": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array",
+              "title": "Criteria Met",
+              "default": []
+            },
+            "criteria_not_met": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array",
+              "title": "Criteria Not Met",
+              "default": []
+            },
+            "evaluation_summary": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Evaluation Summary"
+            },
+            "extracted_at": {
+              "type": "string",
+              "format": "date-time",
+              "title": "Extracted At"
+            }
+          },
+          "type": "object",
+          "required": [
+            "company_name",
+            "website",
+            "confidence_score",
+            "extracted_at"
+          ],
+          "title": "CompanyResult",
+          "description": "Model for individual company result"
+        },
+        "EvaluationMode": {
+          "type": "string",
+          "enum": [
+            "fast",
+            "progressive",
+            "thorough"
+          ],
+          "title": "EvaluationMode",
+          "description": "Evaluation mode for criteria evaluation."
+        },
+        "HTTPValidationError": {
+          "properties": {
+            "detail": {
+              "items": {
+                "$ref": "#/components/schemas/ValidationError"
+              },
+              "type": "array",
+              "title": "Detail"
+            }
+          },
+          "type": "object",
+          "title": "HTTPValidationError"
+        },
+        "HealthCheckResponse": {
+          "properties": {
+            "status": {
+              "type": "string",
+              "title": "Status"
+            },
+            "timestamp": {
+              "type": "string",
+              "format": "date-time",
+              "title": "Timestamp"
+            },
+            "services": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object",
+              "title": "Services"
+            },
+            "version": {
+              "type": "string",
+              "title": "Version"
+            }
+          },
+          "type": "object",
+          "required": [
+            "status",
+            "timestamp",
+            "services",
+            "version"
+          ],
+          "title": "HealthCheckResponse",
+          "description": "Response model for health check"
+        },
+        "JobResultResponse": {
+          "properties": {
+            "job_id": {
+              "type": "string",
+              "title": "Job Id"
+            },
+            "status": {
+              "$ref": "#/components/schemas/JobStatus"
+            },
+            "listset_id": {
+              "type": "string",
+              "title": "Listset Id"
+            },
+            "query": {
+              "type": "string",
+              "title": "Query"
+            },
+            "target_company_range": {
+              "type": "string",
+              "title": "Target Company Range"
+            },
+            "workflow_type": {
+              "type": "string",
+              "title": "Workflow Type"
+            },
+            "total_companies_found": {
+              "type": "integer",
+              "title": "Total Companies Found"
+            },
+            "companies_meeting_criteria": {
+              "type": "integer",
+              "title": "Companies Meeting Criteria"
+            },
+            "success_rate": {
+              "type": "number",
+              "title": "Success Rate"
+            },
+            "total_cost": {
+              "type": "number",
+              "title": "Total Cost"
+            },
+            "execution_time_minutes": {
+              "type": "number",
+              "title": "Execution Time Minutes"
+            },
+            "iterations_completed": {
+              "type": "integer",
+              "title": "Iterations Completed"
+            },
+            "early_stopped": {
+              "type": "boolean",
+              "title": "Early Stopped"
+            },
+            "companies": {
+              "items": {
+                "$ref": "#/components/schemas/CompanyResult"
+              },
+              "type": "array",
+              "title": "Companies"
+            },
+            "created_at": {
+              "type": "string",
+              "format": "date-time",
+              "title": "Created At"
+            },
+            "completed_at": {
+              "type": "string",
+              "format": "date-time",
+              "title": "Completed At"
+            },
+            "user_id": {
+              "type": "string",
+              "title": "User Id"
+            }
+          },
+          "type": "object",
+          "required": [
+            "job_id",
+            "status",
+            "listset_id",
+            "query",
+            "target_company_range",
+            "workflow_type",
+            "total_companies_found",
+            "companies_meeting_criteria",
+            "success_rate",
+            "total_cost",
+            "execution_time_minutes",
+            "iterations_completed",
+            "early_stopped",
+            "companies",
+            "created_at",
+            "completed_at",
+            "user_id"
+          ],
+          "title": "JobResultResponse",
+          "description": "Response model for job results"
+        },
+        "JobStatus": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "running",
+            "completed",
+            "failed",
+            "cancelled"
+          ],
+          "title": "JobStatus",
+          "description": "Background job status"
+        },
+        "JobStatusResponse": {
+          "properties": {
+            "job_id": {
+              "type": "string",
+              "title": "Job Id"
+            },
+            "status": {
+              "$ref": "#/components/schemas/JobStatus"
+            },
+            "progress": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Progress",
+              "description": "Progress percentage (0-100)"
+            },
+            "message": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Message"
+            },
+            "created_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Created At"
+            },
+            "started_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Started At"
+            },
+            "completed_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Completed At"
+            },
+            "error": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Error"
+            },
+            "metadata": {
+              "anyOf": [
+                {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Metadata"
+            }
+          },
+          "type": "object",
+          "required": [
+            "job_id",
+            "status"
+          ],
+          "title": "JobStatusResponse",
+          "description": "Response model for job status check"
+        },
+        "JobSubmissionResponse": {
+          "properties": {
+            "job_id": {
+              "type": "string",
+              "title": "Job Id",
+              "description": "Unique job identifier"
+            },
+            "status": {
+              "$ref": "#/components/schemas/JobStatus",
+              "description": "Current job status"
+            },
+            "message": {
+              "type": "string",
+              "title": "Message",
+              "description": "Status message"
+            },
+            "created_at": {
+              "type": "string",
+              "format": "date-time",
+              "title": "Created At",
+              "description": "Job creation timestamp"
+            },
+            "estimated_duration_minutes": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Estimated Duration Minutes",
+              "description": "Estimated job duration in minutes"
+            }
+          },
+          "type": "object",
+          "required": [
+            "job_id",
+            "status",
+            "message",
+            "created_at"
+          ],
+          "title": "JobSubmissionResponse",
+          "description": "Response model for job submission",
+          "example": {
+            "created_at": "2024-01-01T10:00:00Z",
+            "estimated_duration_minutes": 30,
+            "job_id": "job_abc123",
+            "message": "Job queued for processing",
+            "status": "pending"
+          }
+        },
+        "TargetCompanyRange": {
+          "type": "string",
+          "enum": [
+            "\u003C25",
+            "25-50",
+            "50-100",
+            "100-200",
+            "\u003E200"
+          ],
+          "title": "TargetCompanyRange",
+          "description": "Target number of companies meeting criteria that user wants to find."
+        },
+        "ValidationError": {
+          "properties": {
+            "loc": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ]
+              },
+              "type": "array",
+              "title": "Location"
+            },
+            "msg": {
+              "type": "string",
+              "title": "Message"
+            },
+            "type": {
+              "type": "string",
+              "title": "Error Type"
+            }
+          },
+          "type": "object",
+          "required": [
+            "loc",
+            "msg",
+            "type"
+          ],
+          "title": "ValidationError"
+        },
+        "WorkflowType": {
+          "type": "string",
+          "enum": [
+            "progressive",
+            "traditional"
+          ],
+          "title": "WorkflowType",
+          "description": "Type of workflow to execute."
+        }
+      }
+    }
+  }

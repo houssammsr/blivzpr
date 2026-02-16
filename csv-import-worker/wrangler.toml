@@ -1,0 +1,11 @@
+name = "csv-import-worker"
+main = "src/index.ts"
+compatibility_date = "2024-11-11"
+compatibility_flags = ["nodejs_compat"]
+
+[[r2_buckets]]
+binding = "CSV_BUCKET"
+bucket_name = "csv-importer"
+
+[vars]
+DELETE_R2_AFTER_IMPORT = "false"

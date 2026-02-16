@@ -1,0 +1,29 @@
+{
+  "name": "csv-import-worker",
+  "version": "2.0.0",
+  "description": "CSV import worker for Cloudflare Workers",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "packageManager": "pnpm@10.14.0",
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.1",
+    "@upstash/qstash": "^2.8.2",
+    "@upstash/redis": "^1.35.3",
+    "csv-parse": "^5.6.0",
+    "drizzle-orm": "^0.44.4",
+    "hono": "^4.7.0",
+    "zod": "^4.0.17"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250214.0",
+    "drizzle-kit": "^0.31.4",
+    "typescript": "^5.9.2",
+    "wrangler": "^4.0.0"
+  }
+}

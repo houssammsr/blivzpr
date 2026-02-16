@@ -1,0 +1,42 @@
+/* Custom cell range selection styles */
+.ag-cell.cell-range-selected {
+  background-color: rgba(59, 130, 246, 0.1) !important;
+  border: 1px solid rgba(59, 130, 246, 0.4) !important;
+  position: relative;
+  z-index: 1;
+}
+
+/* Darker selection for dark mode */
+.dark .ag-cell.cell-range-selected {
+  background-color: rgba(59, 130, 246, 0.15) !important;
+  border: 1px solid rgba(59, 130, 246, 0.5) !important;
+}
+
+/* Prevent text selection during drag */
+.ag-root.selecting-range,
+.ag-root.selecting-range * {
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  -moz-user-select: none !important;
+  -ms-user-select: none !important;
+}
+
+/* Cursor during selection */
+.ag-root.selecting-range .ag-cell {
+  cursor: cell !important;
+}
+
+/* Remove any text selection highlight */
+.ag-root.selecting-range ::selection {
+  background: transparent;
+}
+
+.ag-root.selecting-range ::-moz-selection {
+  background: transparent;
+}
+
+/* Ensure context menu appears above grid */
+.ag-root {
+  position: relative;
+  z-index: auto;
+}

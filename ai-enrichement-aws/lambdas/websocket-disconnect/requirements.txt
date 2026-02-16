@@ -1,0 +1,6 @@
+# WebSocket Disconnect Lambda Dependencies
+
+# No external dependencies needed!
+# All imports are from Python standard library or Lambda runtime:
+# - json, logging, asyncio, os (standard library)
+# - boto3 (provided by AWS Lambda runtime for DynamoDB access)

@@ -1,0 +1,20 @@
+# Worker Lambda Dependencies
+# Note: AI/ML dependencies (openai, langgraph, pydantic-ai, exa-py) 
+# are provided by the Lambda Layer (enrichment-shared-code)
+
+# Database drivers (not in Layer, needed for Neon PostgreSQL)
+sqlalchemy>=2.0.0
+asyncpg>=0.29.0
+
+# Encryption (for potential future use with user API keys)
+# Note: Currently user API keys are decrypted in Orchestrator, but keeping this for flexibility
+cryptography>=41.0.0
+
+# Note: boto3/botocore provided by Lambda runtime (DynamoDB, Secrets Manager, API Gateway)
+# Note: Standard library modules used: json, logging, asyncio, typing, datetime, os, sys
+
+opentelemetry-api>=1.20.0
+opentelemetry-sdk>=1.20.0
+
+# Logfire shim (required transitively by pydantic_graph/pydantic-ai in the Lambda Layer)
+logfire-api>=0.1.0

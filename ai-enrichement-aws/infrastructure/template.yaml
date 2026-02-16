@@ -1,0 +1,382 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+
+Description: >
+  Serverless enrichment system with Lambda, SQS, DynamoDB, and WebSocket support
+
+# Global configuration for all Lambda functions
+Globals:
+  Function:
+    Runtime: python3.11
+    Timeout: 300
+    MemorySize: 1024
+    Tracing: Active # Enable X-Ray tracing for all functions
+    Environment:
+      Variables:
+        # DynamoDB Tables — suffixed by environment (prod = enrichment_jobs, dev = enrichment_jobs_dev)
+        DYNAMODB_JOBS_TABLE: !If [IsProd, 'enrichment_jobs', !Sub 'enrichment_jobs_${Environment}']
+        DYNAMODB_TASKS_TABLE: !If [IsProd, 'enrichment_tasks', !Sub 'enrichment_tasks_${Environment}']
+        DYNAMODB_CONNECTIONS_TABLE: !If [IsProd, 'websocket_connections', !Sub 'websocket_connections_${Environment}']
+
+        # Secrets Manager — prefixed by environment (prod = enrichment/, dev = enrichment-dev/)
+        SECRETS_API_KEYS: !If [IsProd, 'enrichment/api-keys', !Sub 'enrichment-${Environment}/api-keys']
+        SECRETS_DATABASE: !If [IsProd, 'enrichment/database', !Sub 'enrichment-${Environment}/database']
+
+        # AI Provider Configuration (for pydantic-ai in Lambda Layer)
+        AI_PROVIDER: google # openai, google, anthropic, openrouter, chutes
+        DEFAULT_AI_MODEL: gemini-2.0-flash-exp
+        FAST_AI_MODEL: gemini-2.0-flash-exp
+        REASONING_AI_MODEL: gemini-2.0-flash-thinking-exp-01-21
+
+        # Logging
+        LOG_LEVEL: INFO
+
+Parameters:
+  Stage:
+    Type: String
+    Default: prod
+    Description: Deployment stage (dev, staging, prod)
+
+  Environment:
+    Type: String
+    Default: prod
+    AllowedValues: [prod, dev]
+    Description: Environment name — controls resource naming (DynamoDB tables, Secrets, IAM role)
+
+  LambdaLayerVersion:
+    Type: Number
+    Default: 50
+    Description: Version number of the enrichment-shared-code Lambda Layer
+
+  SQSQueueArn:
+    Type: String
+    Description: ARN of the existing SQS queue (not URL!)
+
+  SQSQueueUrl:
+    Type: String
+    Description: URL of the existing SQS queue (for SDK operations)
+
+  HttpApiSQSQueueArn:
+    Type: String
+    Description: ARN of the HTTP API SQS queue
+
+  HttpApiSQSQueueUrl:
+    Type: String
+    Description: URL of the HTTP API SQS queue
+
+  IntegrationSQSQueueArn:
+    Type: String
+    Description: ARN of the Integration SQS queue
+
+  IntegrationSQSQueueUrl:
+    Type: String
+    Description: URL of the Integration SQS queue
+
+Conditions:
+  IsProd: !Equals [!Ref Environment, 'prod']
+
+Resources:
+  # HTTP API Gateway (v2) - Cost-effective and fast
+  EnrichmentApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: !Ref Stage
+
+      # CORS Configuration for frontend integration
+      CorsConfiguration:
+        AllowOrigins:
+          - 'http://localhost:3000' # Next.js dev
+          - 'https://lists.blivz.com' # Blivzlist app
+          - 'https://www.blivz.com' # Blivz production
+          - 'https://blivz.com' # Blivz root domain
+        AllowHeaders:
+          - 'Content-Type'
+          - 'Authorization'
+          - 'X-Requested-With'
+        AllowMethods:
+          - 'GET'
+          - 'POST'
+          - 'OPTIONS'
+        MaxAge: 300
+        AllowCredentials: true
+
+      # Basic throttling and access logging
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 200
+        ThrottlingRateLimit: 100
+
+      AccessLogSettings:
+        DestinationArn: !GetAtt ApiGatewayLogGroup.Arn
+        Format: >-
+          {"requestId":"$context.requestId","ip":"$context.identity.sourceIp",
+          "requestTime":"$context.requestTime","httpMethod":"$context.httpMethod",
+          "routeKey":"$context.routeKey","status":"$context.status",
+          "protocol":"$context.protocol","responseLength":"$context.responseLength",
+          "responseLatency":"$context.responseLatency","integrationLatency":"$context.integrationLatency"}
+
+  # CloudWatch Log Group for API access logs
+  ApiGatewayLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/httpapi/${AWS::StackName}'
+      RetentionInDays: 7 # Short retention for cost optimization
+
+  # WebSocket API Gateway
+  WebSocketApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Sub '${AWS::StackName}-websocket'
+      ProtocolType: WEBSOCKET
+      RouteSelectionExpression: '$request.body.action'
+
+  WebSocketStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref WebSocketApi
+      StageName: !Ref Stage
+      AutoDeploy: true
+
+  # Lambda Functions
+  OrchestratorFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../lambdas/orchestrator/
+      Handler: handler.lambda_handler
+      Description: Handles job submission and task creation
+      Role: !If
+          - IsProd
+          - !Sub 'arn:aws:iam::${AWS::AccountId}:role/enrichment-lambda-execution-role'
+          - !Sub 'arn:aws:iam::${AWS::AccountId}:role/enrichment-lambda-execution-role-${Environment}'
+      Environment:
+        Variables:
+          SQS_QUEUE_URL: !Ref SQSQueueUrl
+          HTTP_API_SQS_QUEUE_URL: !Ref HttpApiSQSQueueUrl
+          INTEGRATION_SQS_QUEUE_URL: !Ref IntegrationSQSQueueUrl
+          JOB_DISPATCH_WINDOW_SIZE: 25
+          HTTP_API_JOB_DISPATCH_WINDOW_SIZE: 50
+          INTEGRATION_JOB_DISPATCH_WINDOW_SIZE: 50
+          WEBSOCKET_API_URL: !Sub 'wss://${WebSocketApi}.execute-api.${AWS::Region}.amazonaws.com/${Stage}'
+          # Note: AWS_REGION is automatically set by Lambda runtime (reserved variable)
+      Events:
+        EnrichmentApi:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref EnrichmentApi
+            Path: /api/enrich
+            Method: post
+        HealthCheck:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref EnrichmentApi
+            Path: /api/health
+            Method: get
+
+  WorkerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../lambdas/worker/
+      Handler: handler.lambda_handler
+      Description: Processes enrichment tasks
+      MemorySize: 1536 # Increased for AI/ML workloads
+      Timeout: 300 # 5 minutes - sufficient for most enrichment tasks (can increase if needed)
+      ReservedConcurrentExecutions: 500 # Limit concurrent workers (can increase after checking account limits)
+      Role: !If
+          - IsProd
+          - !Sub 'arn:aws:iam::${AWS::AccountId}:role/enrichment-lambda-execution-role'
+          - !Sub 'arn:aws:iam::${AWS::AccountId}:role/enrichment-lambda-execution-role-${Environment}'
+      Layers:
+        - !Sub 'arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:layer:enrichment-shared-code:${LambdaLayerVersion}'
+      Environment:
+        Variables:
+          SQS_QUEUE_URL: !Ref SQSQueueUrl
+          JOB_DISPATCH_WINDOW_SIZE: 25
+          RATE_LIMIT_MAX_RETRIES_BYOK: 3
+          RATE_LIMIT_BASE_DELAY_SECONDS: 60
+          WEBSOCKET_API_URL: !Sub 'wss://${WebSocketApi}.execute-api.${AWS::Region}.amazonaws.com/${Stage}'
+          # Note: AWS_REGION is automatically set by Lambda runtime (reserved variable)
+      # DeadLetterQueue:  # Uncomment for production to capture failed tasks
+      #   Type: SQS
+      #   TargetArn: !GetAtt WorkerDLQ.Arn
+      Events:
+        SQSEvent:
+          Type: SQS
+          Properties:
+            Queue: !Ref SQSQueueArn # ✅ FIXED: Use ARN, not URL
+            BatchSize: 1 # Process one task at a time for better error isolation
+            MaximumBatchingWindowInSeconds: 0 # Process immediately
+            FunctionResponseTypes:
+              - ReportBatchItemFailures # Enable partial batch failures
+
+  # HTTP API Worker Function - Separate worker for HTTP API enrichment tasks
+  HttpApiWorkerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../lambdas/http-api-worker/
+      Handler: handler.lambda_handler
+      Description: Processes HTTP API enrichment tasks
+      MemorySize: 512 # Lower memory than AI worker (no ML workloads)
+      Timeout: 120 # 2 minutes - HTTP requests should be faster than AI tasks
+      ReservedConcurrentExecutions: 150 # Higher concurrency for faster HTTP tasks
+      Role: !If
+          - IsProd
+          - !Sub 'arn:aws:iam::${AWS::AccountId}:role/enrichment-lambda-execution-role'
+          - !Sub 'arn:aws:iam::${AWS::AccountId}:role/enrichment-lambda-execution-role-${Environment}'
+      Environment:
+        Variables:
+          HTTP_API_SQS_QUEUE_URL: !Ref HttpApiSQSQueueUrl
+          HTTP_API_JOB_DISPATCH_WINDOW_SIZE: 50
+          MAX_CONCURRENT_TASKS: 5
+          HTTP_API_TIMEOUT_SECONDS: 30
+          HTTP_API_MAX_RESPONSE_SIZE: 10485760 # 10MB
+          RATE_LIMIT_MAX_RETRIES: 3
+          RATE_LIMIT_BASE_DELAY_SECONDS: 60
+          WEBSOCKET_API_URL: !Sub 'wss://${WebSocketApi}.execute-api.${AWS::Region}.amazonaws.com/${Stage}'
+      Events:
+        SQSEvent:
+          Type: SQS
+          Properties:
+            Queue: !Ref HttpApiSQSQueueArn
+            BatchSize: 10 # Higher batch size for HTTP API tasks
+            MaximumBatchingWindowInSeconds: 1 # Small batching window
+            FunctionResponseTypes:
+              - ReportBatchItemFailures
+
+  # Integration Worker Function - Handles integration API tasks (Prospeo, etc.)
+  IntegrationWorkerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../lambdas/integration-worker/
+      Handler: handler.lambda_handler
+      Description: Processes integration enrichment tasks (Prospeo, etc.)
+      MemorySize: 512 # Similar to HTTP API worker
+      Timeout: 120 # 2 minutes for integration API calls
+      ReservedConcurrentExecutions: 150 # Moderate concurrency for integration tasks
+      Role: !If
+          - IsProd
+          - !Sub 'arn:aws:iam::${AWS::AccountId}:role/enrichment-lambda-execution-role'
+          - !Sub 'arn:aws:iam::${AWS::AccountId}:role/enrichment-lambda-execution-role-${Environment}'
+      Environment:
+        Variables:
+          INTEGRATION_SQS_QUEUE_URL: !Ref IntegrationSQSQueueUrl
+          INTEGRATION_JOB_DISPATCH_WINDOW_SIZE: 50
+          MAX_CONCURRENT_TASKS: 5
+          RATE_LIMIT_MAX_RETRIES: 3
+          RATE_LIMIT_BASE_DELAY_SECONDS: 60
+          WEBSOCKET_API_URL: !Sub 'wss://${WebSocketApi}.execute-api.${AWS::Region}.amazonaws.com/${Stage}'
+      Events:
+        SQSEvent:
+          Type: SQS
+          Properties:
+            Queue: !Ref IntegrationSQSQueueArn
+            BatchSize: 10 # Batch size for integration tasks
+            MaximumBatchingWindowInSeconds: 1 # Small batching window
+            FunctionResponseTypes:
+              - ReportBatchItemFailures
+
+  ConnectFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../lambdas/websocket-connect/
+      Handler: handler.lambda_handler
+      Description: Handles WebSocket connections
+      MemorySize: 512 # Increased for database queries
+      Timeout: 29 # API Gateway WebSocket timeout is 30s
+      Role: !If
+          - IsProd
+          - !Sub 'arn:aws:iam::${AWS::AccountId}:role/enrichment-lambda-execution-role'
+          - !Sub 'arn:aws:iam::${AWS::AccountId}:role/enrichment-lambda-execution-role-${Environment}'
+      # Environment variables inherited from Globals (DYNAMODB_CONNECTIONS_TABLE, SECRETS_DATABASE, etc.)
+
+  DisconnectFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../lambdas/websocket-disconnect/
+      Handler: handler.lambda_handler
+      Description: Handles WebSocket disconnections
+      MemorySize: 256
+      Timeout: 10
+      Role: !If
+          - IsProd
+          - !Sub 'arn:aws:iam::${AWS::AccountId}:role/enrichment-lambda-execution-role'
+          - !Sub 'arn:aws:iam::${AWS::AccountId}:role/enrichment-lambda-execution-role-${Environment}'
+      # Environment variables inherited from Globals (DYNAMODB_CONNECTIONS_TABLE, etc.)
+
+  # WebSocket Routes
+  ConnectRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref WebSocketApi
+      RouteKey: $connect
+      Target: !Sub 'integrations/${ConnectIntegration}'
+
+  DisconnectRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref WebSocketApi
+      RouteKey: $disconnect
+      Target: !Sub 'integrations/${DisconnectIntegration}'
+
+  # WebSocket Integrations
+  ConnectIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref WebSocketApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub 'arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${ConnectFunction.Arn}/invocations'
+
+  DisconnectIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref WebSocketApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub 'arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${DisconnectFunction.Arn}/invocations'
+
+  # Lambda Permissions for WebSocket
+  ConnectPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref ConnectFunction
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/*'
+
+  DisconnectPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref DisconnectFunction
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/*'
+
+Outputs:
+  RestApiUrl:
+    Description: REST API Gateway endpoint URL
+    Value: !Sub 'https://${EnrichmentApi}.execute-api.${AWS::Region}.amazonaws.com/${Stage}'
+
+  WebSocketUrl:
+    Description: WebSocket API Gateway endpoint URL
+    Value: !Sub 'wss://${WebSocketApi}.execute-api.${AWS::Region}.amazonaws.com/${Stage}'
+
+  OrchestratorFunctionArn:
+    Description: Orchestrator Lambda function ARN
+    Value: !GetAtt OrchestratorFunction.Arn
+
+  WorkerFunctionArn:
+    Description: Worker Lambda function ARN
+    Value: !GetAtt WorkerFunction.Arn
+
+  HttpApiWorkerFunctionArn:
+    Description: HTTP API Worker Lambda function ARN
+    Value: !GetAtt HttpApiWorkerFunction.Arn
+
+  IntegrationWorkerFunctionArn:
+    Description: Integration Worker Lambda function ARN
+    Value: !GetAtt IntegrationWorkerFunction.Arn
+
+  IntegrationSQSQueueArn:
+    Description: ARN of the Integration SQS queue
+    Value: !Ref IntegrationSQSQueueArn
+
+  IntegrationSQSQueueUrl:
+    Description: URL of the Integration SQS queue
+    Value: !Ref IntegrationSQSQueueUrl
