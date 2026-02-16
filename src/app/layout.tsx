@@ -28,8 +28,8 @@ const dmSans = DM_Sans({
 });
 
 export const metadata: Metadata = {
-  title: 'Blypt',
-  description: 'Leads Scraper',
+  title: 'blivz',
+  description: 'Every GTM data point imaginable, in one place',
 };
 
 export default function RootLayout({
@@ -39,7 +39,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${geistSans.variable} ${geistMono.variable} ${asar.variable} ${dmSans.variable} antialiased`}>
+      <body
+        className={`${geistSans.variable} ${geistMono.variable} ${asar.variable} ${dmSans.variable} antialiased`}
+      >
         <ThemeProvider
           attribute="class"
           defaultTheme="system"

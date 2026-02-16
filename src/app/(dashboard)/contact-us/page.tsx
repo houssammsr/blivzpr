@@ -39,10 +39,10 @@ export default async function ContactUsPage() {
           <CardContent className="flex flex-col space-y-4">
             <div className="flex items-center gap-2">
               <Mail className="text-primary h-5 w-5" />
-              <span className="font-medium">mhoussam@blypt.com</span>
+              <span className="font-medium">mhoussam@blivz.com</span>
             </div>
             <Button asChild className="w-full sm:w-auto" variant="outline">
-              <a href="mailto:mhoussam@blypt.com" target="_blank" rel="noopener noreferrer">
+              <a href="mailto:mhoussam@blivz.com" target="_blank" rel="noopener noreferrer">
                 Send Email
               </a>
             </Button>
