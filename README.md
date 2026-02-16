@@ -126,4 +126,4 @@ Look for issues labeled [`good first issue`](https://github.com/houssammsr/blivz
 
 ## License
 
-Blivz is licensed under the [GNU Affero General Public License v3.0](LICENSE).
+Copyright (c) 2026 Houssam Mansour. Licensed under the [GNU Affero General Public License v3.0](LICENSE).
