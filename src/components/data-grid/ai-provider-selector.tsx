@@ -191,7 +191,7 @@ export function AiProviderSelector({
           </SelectTrigger>
           <SelectContent>
             {PROVIDER_OPTIONS.map((option) => (
-              <SelectItem key={option.key} value={option.key}>
+              <SelectItem key={option.key} value={option.key} disabled={!option.byok}>
                 <span className="flex items-center gap-2">
                   {option.name}
                   {option.byok && (

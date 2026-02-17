@@ -7,9 +7,9 @@ import React from 'react'
 import { cn } from '@/lib/utils'
 
 const menuItems = [
-    { name: 'Features', href: '#link' },
-    { name: 'Pricing', href: '#link' },
-    { name: 'Company', href: '#link' },
+    { name: 'Community', href: 'https://x.com/i/communities/2023703767686721816' },
+    { name: 'X', href: 'https://x.com/Mhoussam9' },
+    { name: 'LinkedIn', href: 'https://www.linkedin.com/in/houssam-mansour-a8085033a/' },
 ]
 
 export const HeroHeader = () => {
@@ -57,6 +57,8 @@ export const HeroHeader = () => {
                                             size="sm">
                                             <Link
                                                 href={item.href}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
                                                 className="text-base">
                                                 <span>{item.name}</span>
                                             </Link>
@@ -73,6 +75,8 @@ export const HeroHeader = () => {
                                         <li key={index}>
                                             <Link
                                                 href={item.href}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
                                                 className="text-muted-foreground hover:text-accent-foreground block duration-150">
                                                 <span>{item.name}</span>
                                             </Link>
