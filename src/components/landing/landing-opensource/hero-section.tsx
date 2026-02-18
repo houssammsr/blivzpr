@@ -12,9 +12,12 @@ export default function HeroSection() {
         <section className="bg-background">
           <div className="flex min-h-[60vh] items-center justify-center pt-40 pb-16">
             <div className="flex flex-col items-center">
-              <h1 className="font-serif text-5xl font-medium text-balance text-center sm:text-6xl md:text-7xl">
-                Open-source alternative to Clay
+              <h1 className="font-serif text-3xl font-medium text-balance text-center sm:text-4xl md:text-5xl">
+                Customizable Open-source<br />alternative to Clay
               </h1>
+              <p className="mt-4 max-w-2xl text-center text-base text-muted-foreground">
+                blivz is an open-source, customizable tool for data enrichment, lead generation, and GTM workflows. Designed for modern GTM engineers, RevOps teams, and builders already using AI tools like Claude Code for workflow automation. Run locally and fully customize your stack and GTM motion.
+              </p>
               <div className="mt-6 flex items-center gap-3">
                 <Button asChild variant="outline" className="pr-1.5">
                   <Link href="https://github.com/houssammsr/blivz" target="_blank" rel="noopener noreferrer">

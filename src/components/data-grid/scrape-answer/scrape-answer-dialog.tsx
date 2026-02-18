@@ -73,9 +73,9 @@ export function ScrapeAnswerDialog({
   const [error, setError] = useState('');
 
   const [aiProvider, setAiProvider] = useState<AIProvider>('openai');
-  const [useBYOK, setUseBYOK] = useState(false);
-  const [reasoningModel, setReasoningModel] = useState('gpt-5-mini');
-  const [scrapingModel, setScrapingModel] = useState('gpt-4o-mini');
+  const [useBYOK, setUseBYOK] = useState(true);
+  const [reasoningModel, setReasoningModel] = useState('gpt-5.2');
+  const [scrapingModel, setScrapingModel] = useState('gpt-4.1-nano');
 
   const handleProviderChange = (provider: AIProvider, byok: boolean) => {
     setAiProvider(provider);

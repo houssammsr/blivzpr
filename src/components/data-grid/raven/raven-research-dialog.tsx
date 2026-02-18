@@ -89,9 +89,9 @@ export function RavenResearchDialog({
 
   // AI provider and model selection - default to OpenAI (routed via Azure)
   const [aiProvider, setAiProvider] = useState<AIProvider>('openai');
-  const [useBYOK, setUseBYOK] = useState(false);
-  const [reasoningModel, setReasoningModel] = useState('gpt-5-mini');
-  const [scrapingModel, setScrapingModel] = useState('gpt-4o-mini');
+  const [useBYOK, setUseBYOK] = useState(true);
+  const [reasoningModel, setReasoningModel] = useState('gpt-5.2');
+  const [scrapingModel, setScrapingModel] = useState('gpt-4.1-nano');
   
   // Handler for provider change with BYOK flag
   const handleProviderChange = (provider: AIProvider, byok: boolean) => {
