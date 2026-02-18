@@ -54,8 +54,8 @@ export default function Footer() {
             <div className="max-w-sm">
               <Logo className="h-5 w-auto" />
               <p className="text-muted-foreground mt-3 text-sm">
-                Veil is backed by great people and some of the world&apos;s best investors.
-                We&apos;re building the future of integrations.
+                blivz is backed by great people and the world&apos;s best GTM engineers, RevOps teams, and builders.
+                We&apos;re building the future of GTM.
               </p>
             </div>
             <div className="max-md:text-left md:text-right">
