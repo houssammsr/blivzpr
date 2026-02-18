@@ -44,7 +44,7 @@ export type EnrichmentJobRequest = {
   listId: string;
   rows: RowData[];
   prompt: string;
-  taskType: 'raven' | 'falcon' | 'falcon_v2' | 'aitext' | 'eagle' | 'scrape_answer' | 'http_api' | 'integration' | 'enrichment';
+  taskType: 'raven' | 'falcon' | 'falcon_v2' | 'aitext' | 'eagle' | 'hawk' | 'scrape_answer' | 'http_api' | 'integration' | 'enrichment';
   columnKey: string;
   sourceColumns?: Record<string, string>;
   aiProvider?: string;

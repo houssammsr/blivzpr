@@ -16,11 +16,13 @@ import { AiPromptInput } from '../formula/ai-prompt-input';
 import { BrainCircuit, Loader2, Filter } from 'lucide-react';
 import { hasApiKey } from '@/lib/api-services/api-keys';
 import { BraveApiKeyRequiredDialog } from './brave-api-key-required-dialog';
+import { TavilyApiKeyRequiredDialog } from './tavily-api-key-required-dialog';
 import { ProviderApiKeyRequiredDialog } from '../provider-api-key-required-dialog';
 import { RateLimitDialog, MAX_ROWS_NON_BYOK } from '../rate-limit-dialog';
 import { AI_PROVIDER_CONFIGS } from '../ai-provider-selector';
 import { createFalconColumn } from '@/lib/data-grid/falcon-actions';
 import { createEagleColumn } from '@/lib/data-grid/eagle-actions';
+import { createHawkColumn } from '@/lib/data-grid/hawk-actions';
 import { submitEnrichmentJob, type RowData } from '@/lib/aws-enrichment-client';
 import { toast } from 'sonner';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -80,7 +82,11 @@ export function RavenResearchDialog({
   const [isCreating, setIsCreating] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState('');
-  
+
+  // Search engine selection - Tavily (Hawk) or Brave+Crawl4AI (Eagle)
+  type SearchEngine = 'tavily' | 'brave';
+  const [searchEngine, setSearchEngine] = useState<SearchEngine>('tavily');
+
   // AI provider and model selection - default to OpenAI (routed via Azure)
   const [aiProvider, setAiProvider] = useState<AIProvider>('openai');
   const [useBYOK, setUseBYOK] = useState(false);
@@ -98,8 +104,9 @@ export function RavenResearchDialog({
   const [conditionalFormula, setConditionalFormula] = useState('');
   const [showConditional, setShowConditional] = useState(false);
   
-  // Brave API key required dialog state
+  // API key required dialog states
   const [showBraveApiKeyDialog, setShowBraveApiKeyDialog] = useState(false);
+  const [showTavilyApiKeyDialog, setShowTavilyApiKeyDialog] = useState(false);
   const [isCheckingApiKey, setIsCheckingApiKey] = useState(false);
   
   // Provider API key required dialog state (for BYOK)
@@ -203,21 +210,37 @@ export function RavenResearchDialog({
       setError('');
 
       // Step 1: Create the column in database
-      const columnResult = await createEagleColumn(
-        listId,
-        columnName.trim(),
-        aiPrompt.trim(),
-        referencedColumns,
-        conditionalEnabled ? conditionalFormula : undefined,
-        conditionalEnabled,
-        {
-          provider: aiProvider,
-          defaultModel: reasoningModel,
-          fastModel: scrapingModel,
-          reasoningModel: reasoningModel,
-          useBYOK: useBYOK,
-        }
-      );
+      const taskType = searchEngine === 'tavily' ? 'hawk' : 'eagle';
+      const columnResult = searchEngine === 'tavily'
+        ? await createHawkColumn(
+            listId,
+            columnName.trim(),
+            aiPrompt.trim(),
+            referencedColumns,
+            conditionalEnabled ? conditionalFormula : undefined,
+            conditionalEnabled,
+            {
+              provider: aiProvider,
+              defaultModel: reasoningModel,
+              reasoningModel: reasoningModel,
+              useBYOK: useBYOK,
+            }
+          )
+        : await createEagleColumn(
+            listId,
+            columnName.trim(),
+            aiPrompt.trim(),
+            referencedColumns,
+            conditionalEnabled ? conditionalFormula : undefined,
+            conditionalEnabled,
+            {
+              provider: aiProvider,
+              defaultModel: reasoningModel,
+              fastModel: scrapingModel,
+              reasoningModel: reasoningModel,
+              useBYOK: useBYOK,
+            }
+          );
 
       if (!columnResult.success) {
         throw new Error(columnResult.error || 'Failed to create column');
@@ -255,13 +278,13 @@ export function RavenResearchDialog({
         listId,
         rows: enrichmentRows,
         prompt: aiPrompt.trim(),
-        taskType: 'eagle',
+        taskType: taskType,
         columnKey: newColumnKey,
         sourceColumns: sourceColumnMapping,
         aiProvider: aiProvider,
         defaultModel: reasoningModel,
         reasoningModel: reasoningModel,
-        fastModel: scrapingModel,
+        fastModel: searchEngine === 'tavily' ? reasoningModel : scrapingModel,
         useBYOK: useBYOK,
       });
 
@@ -283,7 +306,7 @@ export function RavenResearchDialog({
           listId,
           columnKey: newColumnKey,
           rowCount: actualRowsToProcess.length,
-          taskType: 'eagle',
+          taskType: taskType,
         }
       }));
 
@@ -303,7 +326,7 @@ export function RavenResearchDialog({
       setIsCreating(false);
       setIsProcessing(false);
     }
-  }, [columnName, aiPrompt, listId, referencedColumns, sourceColumnMapping, rows, onResearchComplete, onOpenChange, conditionalEnabled, conditionalFormula, filteredRowsForConditional, aiProvider, reasoningModel, scrapingModel, useBYOK]);
+  }, [columnName, aiPrompt, listId, referencedColumns, sourceColumnMapping, rows, onResearchComplete, onOpenChange, conditionalEnabled, conditionalFormula, filteredRowsForConditional, aiProvider, reasoningModel, scrapingModel, useBYOK, searchEngine]);
 
   const handleSubmit = useCallback(async () => {
     if (!columnName.trim() || !aiPrompt.trim()) {
@@ -322,18 +345,26 @@ export function RavenResearchDialog({
       return;
     }
 
-    // Check for Brave API key before proceeding
+    // Check for search engine API key before proceeding
     try {
       setIsCheckingApiKey(true);
-      const hasBraveKey = await hasApiKey('brave');
-      setIsCheckingApiKey(false);
-      
-      if (!hasBraveKey) {
-        setShowBraveApiKeyDialog(true);
-        return;
+      if (searchEngine === 'tavily') {
+        const hasTavilyKey = await hasApiKey('tavily');
+        setIsCheckingApiKey(false);
+        if (!hasTavilyKey) {
+          setShowTavilyApiKeyDialog(true);
+          return;
+        }
+      } else {
+        const hasBraveKey = await hasApiKey('brave');
+        setIsCheckingApiKey(false);
+        if (!hasBraveKey) {
+          setShowBraveApiKeyDialog(true);
+          return;
+        }
       }
     } catch (error) {
-      console.error('Error checking Brave API key:', error);
+      console.error('Error checking search API key:', error);
       setIsCheckingApiKey(false);
     }
 
@@ -356,7 +387,7 @@ export function RavenResearchDialog({
 
     // All checks passed, execute submission
     await executeSubmission();
-  }, [columnName, aiPrompt, allColumnsValid, useBYOK, rows.length, aiProvider, filteredRowsForConditional.length, executeSubmission]);
+  }, [columnName, aiPrompt, allColumnsValid, useBYOK, rows.length, aiProvider, filteredRowsForConditional.length, executeSubmission, searchEngine]);
 
   const handleSubmitLegacy = useCallback(async () => {
     // This is kept for reference but no longer used
@@ -456,6 +487,42 @@ export function RavenResearchDialog({
 
           {/* Right Column - Configuration (1/2 width) */}
           <div className="space-y-6">
+            {/* Search Engine Selection */}
+            <div className="space-y-2">
+              <Label>AI Research Agent will use</Label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSearchEngine('tavily')}
+                  className={`px-3 py-2 text-sm rounded-md border transition-colors ${
+                    searchEngine === 'tavily'
+                      ? 'border-primary bg-primary/10 text-primary font-medium'
+                      : 'border-border bg-background text-muted-foreground hover:bg-muted'
+                  }`}
+                  disabled={isCreating || isProcessing}
+                >
+                  Tavily
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSearchEngine('brave')}
+                  className={`px-3 py-2 text-sm rounded-md border transition-colors ${
+                    searchEngine === 'brave'
+                      ? 'border-primary bg-primary/10 text-primary font-medium'
+                      : 'border-border bg-background text-muted-foreground hover:bg-muted'
+                  }`}
+                  disabled={isCreating || isProcessing}
+                >
+                  Brave + Crawl4AI
+                </button>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {searchEngine === 'tavily'
+                  ? 'Tavily handles both search and content extraction in one API.'
+                  : 'Uses Brave Search for discovery and Crawl4AI for page scraping.'}
+              </p>
+            </div>
+
             {/* AI Provider and Model Selection */}
             <AiProviderSelector
               provider={aiProvider}
@@ -466,6 +533,7 @@ export function RavenResearchDialog({
               onReasoningModelChange={setReasoningModel}
               onScrapingModelChange={setScrapingModel}
               label="AI Provider & Models"
+              showScrapingModel={searchEngine === 'brave'}
             />
 
             {/* Conditional Runs Section */}
@@ -544,6 +612,16 @@ export function RavenResearchDialog({
           </Button>
         </DialogFooter>
       </DialogContent>
+
+      {/* Tavily API Key Required Dialog */}
+      <TavilyApiKeyRequiredDialog
+        open={showTavilyApiKeyDialog}
+        onOpenChange={setShowTavilyApiKeyDialog}
+        onSwitchToBrave={() => {
+          setShowTavilyApiKeyDialog(false);
+          setSearchEngine('brave');
+        }}
+      />
 
       {/* Brave API Key Required Dialog */}
       <BraveApiKeyRequiredDialog

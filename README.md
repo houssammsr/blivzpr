@@ -12,7 +12,7 @@
 
 ---
 
-blivz is a data enrichment and prospecting platform for Go-To-Market teams. Upload your data, enrich it with AI-powered agents and 75+ data providers, and act on it — all from a spreadsheet-like interface.
+blivz is a data enrichment and prospecting platform for Go-To-Market teams. Upload your data, enrich it with AI-powered agents and data providers, and act on it — all from a spreadsheet-like interface.
 
 ## Features
 

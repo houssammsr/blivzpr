@@ -37,4 +37,11 @@ export const AVAILABLE_SERVICES = [
     placeholder: 'xxxxxxxxxxxxxxxxxxxxxxxxxxxx',
     link: 'https://api.search.brave.com/app/dashboard',
   },
+  {
+    name: 'tavily',
+    label: 'Tavily',
+    description: 'Used for Hawk AI research web search and extraction',
+    placeholder: 'tvly-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx',
+    link: 'https://app.tavily.com/home',
+  },
 ];
