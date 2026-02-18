@@ -1,6 +1,6 @@
 <p align="center">
-  <h1 align="center">blivz</h1>
-  <p align="center">blivz is a data enrichment and prospecting platform for Go-To-Market teams. Upload your data, enrich it with AI-powered agents and 75+ data providers, and act on it.</p>
+  <h1 align="center">Customizable Open-source alternative to Clay</h1>
+  <p align="center">blivz is an open-source, customizable tool for GTM. Designed for modern GTM engineers, RevOps teams, and builders already using Claude Code for workflow automation. blivz enables you to Run it locally and use Claude Code to fully customize and shape it to your stack and GTM motion.</p>
 </p>
 
 <p align="center">
@@ -12,7 +12,11 @@
 
 ---
 
-blivz is a data enrichment and prospecting platform for Go-To-Market teams. Upload your data, enrich it with AI-powered agents and data providers, and act on it — all from a spreadsheet-like interface.
+blivz is an open-source, customizable tool for GTM. Designed for modern GTM engineers, RevOps teams, and builders already using Claude Code for workflow automation. blivz enables you to Run it locally and use Claude Code to fully customize and shape it to your stack and GTM motion.
+
+## Demo
+
+[![Demo Video](https://cdn.loom.com/sessions/thumbnails/a9a9300901de4e1098091240d9d1f575-with-play.gif)](https://www.loom.com/share/a9a9300901de4e1098091240d9d1f575)
 
 ## Features
 
