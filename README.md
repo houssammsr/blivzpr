@@ -12,11 +12,11 @@
 
 ---
 
-blivz is an open-source, customizable tool for GTM. Designed for modern GTM engineers, RevOps teams, and builders already using Claude Code for workflow automation. blivz enables you to Run it locally and use Claude Code to fully customize and shape it to your stack and GTM motion.
-
 ## Demo
 
-[![Demo Video](https://cdn.loom.com/sessions/thumbnails/a9a9300901de4e1098091240d9d1f575-with-play.gif)](https://www.loom.com/share/a9a9300901de4e1098091240d9d1f575)
+<a href="https://www.loom.com/share/a9a9300901de4e1098091240d9d1f575" target="_blank">
+  <img src="https://cdn.loom.com/sessions/thumbnails/a9a9300901de4e1098091240d9d1f575-00001.gif" alt="Demo Video" width="100%" />
+</a>
 
 ## Features
 
