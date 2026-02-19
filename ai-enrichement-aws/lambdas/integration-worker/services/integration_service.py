@@ -421,6 +421,57 @@ INTEGRATIONS = {
         'url_append_input': 'domain',
         'url_suffix': '/whois/parsed',
     },
+    # Lob integrations
+    'lob.validate_address': {
+        'endpoint': 'https://api.lob.com/v1/us_verifications',
+        'method': 'POST',
+        'auth_type': 'basic',
+        'input_keys': ['address_line1', 'city', 'state', 'zip_code'],
+    },
+    'lob.send_postcard': {
+        'endpoint': 'https://api.lob.com/v1/postcards',
+        'method': 'POST',
+        'auth_type': 'basic',
+        'input_keys': ['to_name', 'to_address', 'message'],
+    },
+    # PostGrid integrations
+    'postgrid.validate_address': {
+        'endpoint': 'https://api.postgrid.com/print-mail/v1/addver/verifications',
+        'method': 'POST',
+        'auth_type': 'header',
+        'auth_header': 'x-api-key',
+        'input_keys': ['address_line1', 'city', 'province_or_state', 'postal_or_zip', 'country'],
+    },
+    'postgrid.send_letter': {
+        'endpoint': 'https://api.postgrid.com/print-mail/v1/letters',
+        'method': 'POST',
+        'auth_type': 'header',
+        'auth_header': 'x-api-key',
+        'input_keys': ['to_name', 'to_address', 'html_content'],
+    },
+    # Smarty integrations
+    'smarty.validate_address': {
+        'endpoint': 'https://us-street.api.smarty.com/street-address',
+        'method': 'GET',
+        'auth_type': 'header',
+        'auth_header': 'auth-token',
+        'input_keys': ['street', 'city', 'state'],
+    },
+    'smarty.geocode_address': {
+        'endpoint': 'https://us-street.api.smarty.com/street-address',
+        'method': 'GET',
+        'auth_type': 'header',
+        'auth_header': 'auth-token',
+        'input_keys': ['street', 'city', 'state'],
+    },
+    # Handwrytten integrations
+    'handwrytten.send_handwritten_note': {
+        'endpoint': 'https://api.handwrytten.com/v1/orders',
+        'method': 'POST',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['recipient_name', 'recipient_address', 'message', 'card_id'],
+    },
     # ReverseContact integrations
     'reversecontact.reverse_email_lookup': {
         'endpoint': 'https://api.reversecontact.com/enrichment',
@@ -801,6 +852,18 @@ class IntegrationService:
                 integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
         elif provider == 'domaintools':
             return await self._execute_domaintools(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'lob':
+            return await self._execute_lob(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'postgrid':
+            return await self._execute_postgrid(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'smarty':
+            return await self._execute_smarty(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'handwrytten':
+            return await self._execute_handwrytten(
                 integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
         elif provider == 'reversecontact':
             return await self._execute_reversecontact(
@@ -1725,6 +1788,111 @@ class IntegrationService:
             return response.json()
         except httpx.TimeoutException: raise IntegrationError("DomainTools timed out")
         except httpx.RequestError as e: raise IntegrationError(f"DomainTools failed: {str(e)}")
+
+    async def _execute_lob(self, integration_key, integration, inputs, api_key):
+        """Lob: address verification + send postcards/letters. Uses Basic auth (api_key as username)."""
+        import base64
+        endpoint = integration['endpoint']
+        auth_str = base64.b64encode(f"{api_key}:".encode()).decode()
+        headers = {'Authorization': f'Basic {auth_str}', 'Content-Type': 'application/json'}
+        if 'validate' in integration_key or 'verif' in integration_key:
+            payload = {
+                'primary_line': inputs.get('address_line1', ''),
+                'city': inputs.get('city', ''),
+                'state': inputs.get('state', ''),
+                'zip_code': inputs.get('zip_code', ''),
+            }
+            if not payload['primary_line']: raise IntegrationError("Lob: address_line1 is required")
+        else:
+            to_name = inputs.get('to_name', '')
+            to_address = inputs.get('to_address', '')
+            message = inputs.get('message', '')
+            if not to_name or not to_address or not message: raise IntegrationError("Lob: to_name, to_address, and message required")
+            payload = {'to': {'name': to_name, 'address_line1': to_address}, 'front': f'<html><body><h1>{message}</h1></body></html>', 'back': f'<html><body><p>{message}</p></body></html>'}
+        logger.info(f"Lob call: POST {endpoint}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Lob")
+            if response.status_code in (401, 403): raise IntegrationError(f"Lob auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Lob error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Lob timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Lob failed: {str(e)}")
+
+    async def _execute_postgrid(self, integration_key, integration, inputs, api_key):
+        """PostGrid: address verification + direct mail."""
+        endpoint = integration['endpoint']
+        headers = {'x-api-key': api_key, 'Content-Type': 'application/json'}
+        if 'validate' in integration_key or 'verif' in integration_key:
+            payload = {
+                'line1': inputs.get('address_line1', ''),
+                'city': inputs.get('city', ''),
+                'provinceOrState': inputs.get('province_or_state', ''),
+                'postalOrZip': inputs.get('postal_or_zip', ''),
+                'country': inputs.get('country', 'US'),
+            }
+            if not payload['line1']: raise IntegrationError("PostGrid: address_line1 is required")
+        else:
+            to_name = inputs.get('to_name', '')
+            to_address = inputs.get('to_address', '')
+            html_content = inputs.get('html_content', '')
+            if not to_name or not to_address or not html_content: raise IntegrationError("PostGrid: to_name, to_address, and html_content required")
+            payload = {'to': {'name': to_name, 'addressLine1': to_address}, 'html': html_content}
+        logger.info(f"PostGrid call: POST {endpoint}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by PostGrid")
+            if response.status_code in (401, 403): raise IntegrationError(f"PostGrid auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"PostGrid error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("PostGrid timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"PostGrid failed: {str(e)}")
+
+    async def _execute_smarty(self, integration_key, integration, inputs, api_key):
+        """Smarty: address validation + geocoding. Auth via auth-token header."""
+        endpoint = integration['endpoint']
+        headers = {'auth-token': api_key}
+        street = inputs.get('street', '')
+        city = inputs.get('city', '')
+        state = inputs.get('state', '')
+        if not street: raise IntegrationError("Smarty: street address is required")
+        params = {'street': street, 'city': city, 'state': state, 'candidates': 1}
+        logger.info(f"Smarty call: GET {endpoint} | {street}, {city}, {state}")
+        try:
+            response = await self.client.get(endpoint, headers=headers, params=params)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Smarty")
+            if response.status_code in (401, 403): raise IntegrationError(f"Smarty auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Smarty error: {response.status_code}")
+            result = response.json()
+            if isinstance(result, list) and len(result) > 0: return result[0]
+            return result
+        except httpx.TimeoutException: raise IntegrationError("Smarty timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Smarty failed: {str(e)}")
+
+    async def _execute_handwrytten(self, integration_key, integration, inputs, api_key):
+        """Handwrytten: send real handwritten notes via robot pen."""
+        endpoint = integration['endpoint']
+        headers = {'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'}
+        recipient_name = inputs.get('recipient_name', '')
+        recipient_address = inputs.get('recipient_address', '')
+        message = inputs.get('message', '')
+        if not recipient_name or not recipient_address or not message: raise IntegrationError("Handwrytten: recipient_name, recipient_address, and message required")
+        payload = {
+            'recipient_name': recipient_name,
+            'recipient_address': recipient_address,
+            'message': message,
+        }
+        card_id = inputs.get('card_id')
+        if card_id: payload['card_id'] = card_id
+        logger.info(f"Handwrytten call: POST {endpoint} | to: {recipient_name}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Handwrytten")
+            if response.status_code in (401, 403): raise IntegrationError(f"Handwrytten auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Handwrytten error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Handwrytten timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Handwrytten failed: {str(e)}")
 
     async def _execute_reversecontact(
         self,

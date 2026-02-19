@@ -334,6 +334,38 @@ export const PROVIDERS: Record<string, IntegrationProvider> = {
     authType: 'api_key',
     authLabel: 'API Key',
   },
+  lob: {
+    key: 'lob',
+    name: 'Lob',
+    description: 'Address verification + send postcards and letters via API — physical outreach at scale',
+    website: 'https://lob.com',
+    authType: 'api_key',
+    authLabel: 'API Key (Test or Live)',
+  },
+  postgrid: {
+    key: 'postgrid',
+    name: 'PostGrid',
+    description: 'Address verification and direct mail automation — postcards, letters, cheques',
+    website: 'https://postgrid.com',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
+  smarty: {
+    key: 'smarty',
+    name: 'Smarty',
+    description: 'Address validation, autocomplete, and geocoding (formerly SmartyStreets)',
+    website: 'https://smarty.com',
+    authType: 'api_key',
+    authLabel: 'Auth Token',
+  },
+  handwrytten: {
+    key: 'handwrytten',
+    name: 'Handwrytten',
+    description: 'Send handwritten notes at scale via API — real pen robots for personal outreach',
+    website: 'https://handwrytten.com',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
   reversecontact: {
     key: 'reversecontact',
     name: 'ReverseContact',
@@ -1677,6 +1709,152 @@ export const INTEGRATIONS: IntegrationDefinition[] = [
     inputs: [{ key: 'domain', label: 'Domain', description: 'The domain to look up', required: true, type: 'string', placeholder: 'e.g., example.com' }],
     output: { primaryField: 'response', storeMode: 'full_object' },
     endpoint: { method: 'GET', url: 'https://api.domaintools.com/v1/', authHeader: 'api_key' },
+    rateLimit: { requestsPerSecond: 2 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // Lob Integrations
+  // ============================================================================
+
+  {
+    key: 'lob.validate_address',
+    providerKey: 'lob',
+    actionKey: 'validate_address',
+    name: 'Validate Address',
+    description: 'Verify and standardize a US or international mailing address',
+    tags: ['address', 'validation', 'lob', 'mail', 'postal'],
+    inputs: [
+      { key: 'address_line1', label: 'Address Line 1', description: 'Street address', required: true, type: 'string', placeholder: 'e.g., 123 Main St' },
+      { key: 'city', label: 'City', description: 'City name', required: true, type: 'string', placeholder: 'e.g., San Francisco' },
+      { key: 'state', label: 'State', description: 'State or province', required: true, type: 'string', placeholder: 'e.g., CA' },
+      { key: 'zip_code', label: 'ZIP Code', description: 'Postal code', required: true, type: 'string', placeholder: 'e.g., 94107' },
+    ],
+    output: { primaryField: 'deliverability', storeMode: 'full_object' },
+    endpoint: { method: 'POST', url: 'https://api.lob.com/v1/us_verifications', authHeader: 'Authorization' },
+    rateLimit: { requestsPerSecond: 5 },
+    creditCost: 1,
+  },
+
+  {
+    key: 'lob.send_postcard',
+    providerKey: 'lob',
+    actionKey: 'send_postcard',
+    name: 'Send Postcard',
+    description: 'Send a physical postcard to an address via Lob — great for direct mail outreach',
+    tags: ['postcard', 'direct mail', 'lob', 'physical', 'outreach'],
+    inputs: [
+      { key: 'to_name', label: 'Recipient Name', description: 'Full name of recipient', required: true, type: 'string', placeholder: 'e.g., John Doe' },
+      { key: 'to_address', label: 'Recipient Address', description: 'Full mailing address', required: true, type: 'string', placeholder: 'e.g., 123 Main St, SF, CA 94107' },
+      { key: 'message', label: 'Message', description: 'Postcard message (back side)', required: true, type: 'string', placeholder: 'e.g., Thanks for your interest!' },
+    ],
+    output: { primaryField: 'id', storeMode: 'full_object' },
+    endpoint: { method: 'POST', url: 'https://api.lob.com/v1/postcards', authHeader: 'Authorization' },
+    rateLimit: { requestsPerSecond: 3 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // PostGrid Integrations
+  // ============================================================================
+
+  {
+    key: 'postgrid.validate_address',
+    providerKey: 'postgrid',
+    actionKey: 'validate_address',
+    name: 'Validate Address',
+    description: 'Verify and standardize a mailing address with PostGrid',
+    tags: ['address', 'validation', 'postgrid', 'mail', 'postal'],
+    inputs: [
+      { key: 'address_line1', label: 'Address Line 1', description: 'Street address', required: true, type: 'string', placeholder: 'e.g., 123 Main St' },
+      { key: 'city', label: 'City', description: 'City name', required: true, type: 'string', placeholder: 'e.g., Toronto' },
+      { key: 'province_or_state', label: 'State/Province', description: 'State or province', required: true, type: 'string', placeholder: 'e.g., ON' },
+      { key: 'postal_or_zip', label: 'Postal/ZIP Code', description: 'Postal or ZIP code', required: true, type: 'string', placeholder: 'e.g., M5V 3L9' },
+      { key: 'country', label: 'Country', description: 'Country code', required: false, type: 'string', placeholder: 'e.g., CA or US' },
+    ],
+    output: { primaryField: 'status', storeMode: 'full_object' },
+    endpoint: { method: 'POST', url: 'https://api.postgrid.com/print-mail/v1/addver/verifications', authHeader: 'x-api-key' },
+    rateLimit: { requestsPerSecond: 5 },
+    creditCost: 1,
+  },
+
+  {
+    key: 'postgrid.send_letter',
+    providerKey: 'postgrid',
+    actionKey: 'send_letter',
+    name: 'Send Letter',
+    description: 'Send a physical letter via PostGrid direct mail automation',
+    tags: ['letter', 'direct mail', 'postgrid', 'physical', 'outreach'],
+    inputs: [
+      { key: 'to_name', label: 'Recipient Name', description: 'Full name of recipient', required: true, type: 'string', placeholder: 'e.g., John Doe' },
+      { key: 'to_address', label: 'Recipient Address', description: 'Full mailing address', required: true, type: 'string', placeholder: 'e.g., 123 Main St, Toronto, ON' },
+      { key: 'html_content', label: 'Letter Content (HTML)', description: 'HTML content of the letter', required: true, type: 'string', placeholder: '<html><body>Dear John...</body></html>' },
+    ],
+    output: { primaryField: 'id', storeMode: 'full_object' },
+    endpoint: { method: 'POST', url: 'https://api.postgrid.com/print-mail/v1/letters', authHeader: 'x-api-key' },
+    rateLimit: { requestsPerSecond: 3 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // Smarty Integrations
+  // ============================================================================
+
+  {
+    key: 'smarty.validate_address',
+    providerKey: 'smarty',
+    actionKey: 'validate_address',
+    name: 'Validate Address',
+    description: 'Validate and standardize a US street address with Smarty (SmartyStreets)',
+    tags: ['address', 'validation', 'smarty', 'geocoding', 'US'],
+    inputs: [
+      { key: 'street', label: 'Street', description: 'Street address', required: true, type: 'string', placeholder: 'e.g., 123 Main St' },
+      { key: 'city', label: 'City', description: 'City name', required: true, type: 'string', placeholder: 'e.g., San Francisco' },
+      { key: 'state', label: 'State', description: 'State abbreviation', required: true, type: 'string', placeholder: 'e.g., CA' },
+    ],
+    output: { primaryField: 'delivery_line_1', storeMode: 'full_object' },
+    endpoint: { method: 'GET', url: 'https://us-street.api.smarty.com/street-address', authHeader: 'auth-token' },
+    rateLimit: { requestsPerSecond: 10 },
+    creditCost: 1,
+  },
+
+  {
+    key: 'smarty.geocode_address',
+    providerKey: 'smarty',
+    actionKey: 'geocode_address',
+    name: 'Geocode Address',
+    description: 'Get latitude/longitude coordinates for an address',
+    tags: ['geocoding', 'address', 'smarty', 'coordinates', 'lat/lng'],
+    inputs: [
+      { key: 'street', label: 'Street', description: 'Street address', required: true, type: 'string', placeholder: 'e.g., 123 Main St' },
+      { key: 'city', label: 'City', description: 'City name', required: true, type: 'string', placeholder: 'e.g., San Francisco' },
+      { key: 'state', label: 'State', description: 'State abbreviation', required: true, type: 'string', placeholder: 'e.g., CA' },
+    ],
+    output: { primaryField: 'metadata', storeMode: 'full_object' },
+    endpoint: { method: 'GET', url: 'https://us-street.api.smarty.com/street-address', authHeader: 'auth-token' },
+    rateLimit: { requestsPerSecond: 10 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // Handwrytten Integrations
+  // ============================================================================
+
+  {
+    key: 'handwrytten.send_handwritten_note',
+    providerKey: 'handwrytten',
+    actionKey: 'send_handwritten_note',
+    name: 'Send Handwritten Note',
+    description: 'Send a real handwritten note via robot pen — personal touch at scale for outreach',
+    tags: ['handwritten', 'note', 'direct mail', 'personal', 'outreach', 'handwrytten'],
+    inputs: [
+      { key: 'recipient_name', label: 'Recipient Name', description: 'Full name of the recipient', required: true, type: 'string', placeholder: 'e.g., John Doe' },
+      { key: 'recipient_address', label: 'Recipient Address', description: 'Full mailing address (street, city, state, zip)', required: true, type: 'string', placeholder: 'e.g., 123 Main St, San Francisco, CA 94107' },
+      { key: 'message', label: 'Message', description: 'The handwritten message content', required: true, type: 'string', placeholder: 'e.g., Thanks for the meeting, John! Looking forward to connecting again.' },
+      { key: 'card_id', label: 'Card Template ID', description: 'ID of the card template to use', required: false, type: 'string', placeholder: 'e.g., 12345' },
+    ],
+    output: { primaryField: 'order_id', storeMode: 'full_object' },
+    endpoint: { method: 'POST', url: 'https://api.handwrytten.com/v1/orders', authHeader: 'Authorization' },
     rateLimit: { requestsPerSecond: 2 },
     creditCost: 1,
   },
