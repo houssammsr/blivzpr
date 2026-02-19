@@ -116,6 +116,36 @@ INTEGRATIONS = {
         'auth_prefix': 'Bearer ',
         'input_keys': ['domain'],
     },
+    # Humanlinker integrations
+    'humanlinker.generate_icebreaker': {
+        'endpoint': 'https://api.humanlinker.com/v1/generate/icebreaker',
+        'method': 'POST',
+        'auth_type': 'header',
+        'auth_header': 'x-api-key',
+        'input_keys': ['linkedin_url', 'first_name', 'last_name', 'company_name', 'job_title'],
+    },
+    # Abstract API integrations
+    'abstractapi.validate_email': {
+        'endpoint': 'https://emailvalidation.abstractapi.com/v1/',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'api_key',
+        'input_keys': ['email'],
+    },
+    'abstractapi.geolocate_ip': {
+        'endpoint': 'https://ipgeolocation.abstractapi.com/v1/',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'api_key',
+        'input_keys': ['ip_address'],
+    },
+    'abstractapi.validate_vat': {
+        'endpoint': 'https://vat.abstractapi.com/v1/validate/',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'api_key',
+        'input_keys': ['vat_number'],
+    },
     # Hyperise integrations
     'hyperise.create_personalized_image': {
         'endpoint': 'https://app.hyperise.io/api/v1/image/render',
@@ -328,6 +358,20 @@ class IntegrationService:
             )
         elif provider == 'companyenrich':
             return await self._execute_companyenrich(
+                integration_key=integration_key,
+                integration=integration,
+                inputs=resolved_inputs,
+                api_key=api_key
+            )
+        elif provider == 'humanlinker':
+            return await self._execute_humanlinker(
+                integration_key=integration_key,
+                integration=integration,
+                inputs=resolved_inputs,
+                api_key=api_key
+            )
+        elif provider == 'abstractapi':
+            return await self._execute_abstractapi(
                 integration_key=integration_key,
                 integration=integration,
                 inputs=resolved_inputs,
@@ -681,6 +725,141 @@ class IntegrationService:
             raise IntegrationError("CompanyEnrich API request timed out")
         except httpx.RequestError as e:
             raise IntegrationError(f"CompanyEnrich API request failed: {str(e)}")
+
+    async def _execute_humanlinker(
+        self,
+        integration_key: str,
+        integration: Dict[str, Any],
+        inputs: Dict[str, str],
+        api_key: str
+    ) -> Dict[str, Any]:
+        """
+        Execute a Humanlinker API request.
+        Generates AI-powered personalized icebreakers for cold outreach.
+        """
+        endpoint = integration['endpoint']
+
+        headers = {
+            'x-api-key': api_key,
+            'Content-Type': 'application/json',
+        }
+
+        first_name = inputs.get('first_name', '')
+        if not first_name:
+            raise IntegrationError("Humanlinker: first_name is required")
+
+        # Build request payload
+        payload = {
+            'first_name': first_name,
+        }
+
+        for key in ['last_name', 'company_name', 'job_title', 'linkedin_url']:
+            value = inputs.get(key, '')
+            if value:
+                payload[key] = value
+
+        logger.info(f"Humanlinker API call: POST {endpoint}")
+        logger.info(f"Prospect: {first_name} {inputs.get('last_name', '')}")
+
+        try:
+            response = await self.client.post(
+                endpoint,
+                headers=headers,
+                json=payload
+            )
+
+            if response.status_code == 429:
+                retry_after = response.headers.get('Retry-After', '60')
+                raise RateLimitError(f"Rate limited by Humanlinker. Retry after {retry_after}s")
+
+            if response.status_code in (401, 403):
+                logger.error(f"Humanlinker auth error: {response.status_code}")
+                raise IntegrationError(f"Humanlinker authentication failed ({response.status_code}). Check your API key.")
+
+            if response.status_code >= 400:
+                error_text = response.text[:500]
+                logger.error(f"Humanlinker API error: {response.status_code} - {error_text}")
+                raise IntegrationError(f"Humanlinker API error: {response.status_code}")
+
+            result = response.json()
+            logger.info(f"Humanlinker icebreaker generated for {first_name}")
+
+            return result
+
+        except httpx.TimeoutException:
+            raise IntegrationError("Humanlinker API request timed out")
+        except httpx.RequestError as e:
+            raise IntegrationError(f"Humanlinker API request failed: {str(e)}")
+
+    async def _execute_abstractapi(
+        self,
+        integration_key: str,
+        integration: Dict[str, Any],
+        inputs: Dict[str, str],
+        api_key: str
+    ) -> Dict[str, Any]:
+        """
+        Execute an Abstract API request.
+        Abstract API uses api_key as a query parameter (not a header).
+        Supports email validation, IP geolocation, and VAT validation.
+        """
+        endpoint = integration['endpoint']
+
+        # Abstract API authenticates via query param, not header
+        params = {
+            'api_key': api_key,
+        }
+
+        # Add input params
+        for key in integration['input_keys']:
+            value = inputs.get(key, '')
+            if value:
+                params[key] = value
+            elif key in ['email', 'ip_address', 'vat_number']:
+                raise IntegrationError(f"Abstract API: {key} is required")
+
+        action = integration_key.split('.')[1] if '.' in integration_key else integration_key
+        logger.info(f"Abstract API call: GET {endpoint} (action: {action})")
+
+        try:
+            response = await self.client.get(
+                endpoint,
+                params=params
+            )
+
+            if response.status_code == 429:
+                retry_after = response.headers.get('Retry-After', '60')
+                raise RateLimitError(f"Rate limited by Abstract API. Retry after {retry_after}s")
+
+            if response.status_code in (401, 403):
+                logger.error(f"Abstract API auth error: {response.status_code}")
+                raise IntegrationError(f"Abstract API authentication failed ({response.status_code}). Check your API key.")
+
+            if response.status_code == 422:
+                error_text = response.text[:500]
+                logger.error(f"Abstract API validation error: {error_text}")
+                raise IntegrationError(f"Abstract API: invalid input — {error_text}")
+
+            if response.status_code >= 400:
+                error_text = response.text[:500]
+                logger.error(f"Abstract API error: {response.status_code} - {error_text}")
+                raise IntegrationError(f"Abstract API error: {response.status_code}")
+
+            result = response.json()
+
+            # Check for API-level errors
+            if isinstance(result, dict) and 'error' in result:
+                error_msg = result['error'].get('message', 'Unknown error') if isinstance(result['error'], dict) else str(result['error'])
+                raise IntegrationError(f"Abstract API error: {error_msg}")
+
+            logger.info(f"Abstract API response received for {action}")
+
+            return result
+
+        except httpx.TimeoutException:
+            raise IntegrationError("Abstract API request timed out")
+        except httpx.RequestError as e:
+            raise IntegrationError(f"Abstract API request failed: {str(e)}")
 
     async def _execute_hyperise(
         self,
