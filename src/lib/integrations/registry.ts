@@ -526,6 +526,38 @@ export const PROVIDERS: Record<string, IntegrationProvider> = {
     authType: 'api_key',
     authLabel: 'API Key',
   },
+  coresignal: {
+    key: 'coresignal',
+    name: 'Coresignal',
+    description: 'Company data from public sources — employees, tech stack, job postings, growth signals',
+    website: 'https://coresignal.com',
+    authType: 'api_key',
+    authLabel: 'API Key (Bearer Token)',
+  },
+  adzuna: {
+    key: 'adzuna',
+    name: 'Adzuna',
+    description: 'Job posting data across 16 countries — find companies hiring for specific roles',
+    website: 'https://adzuna.com',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
+  arbeitnow: {
+    key: 'arbeitnow',
+    name: 'Arbeitnow',
+    description: 'Job board with free API — remote and tech job listings',
+    website: 'https://arbeitnow.com',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
+  peopledatalabs: {
+    key: 'peopledatalabs',
+    name: 'People Data Labs',
+    description: 'Person + company data API — 1.5B+ profiles, firmographic data, employee info',
+    website: 'https://peopledatalabs.com',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
   reversecontact: {
     key: 'reversecontact',
     name: 'ReverseContact',
@@ -2473,6 +2505,119 @@ export const INTEGRATIONS: IntegrationDefinition[] = [
     output: { primaryField: 'reviews', storeMode: 'full_object' },
     endpoint: { method: 'GET', url: 'https://api.birdeye.com/resources/v1/review/businessId/', authHeader: 'api_key' },
     rateLimit: { requestsPerSecond: 3 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // Coresignal Integrations
+  // ============================================================================
+
+  {
+    key: 'coresignal.get_company_employees',
+    providerKey: 'coresignal',
+    actionKey: 'get_company_employees',
+    name: 'Get Company Employees',
+    description: 'Get employee data for a company — headcount, roles, departments, growth trends',
+    tags: ['employees', 'coresignal', 'company', 'headcount', 'talent'],
+    inputs: [{ key: 'domain', label: 'Company Domain', description: 'The company domain', required: true, type: 'string', placeholder: 'e.g., stripe.com' }],
+    output: { primaryField: 'employee_count', storeMode: 'full_object' },
+    endpoint: { method: 'POST', url: 'https://api.coresignal.com/cdapi/v1/linkedin/company/search/filter', authHeader: 'Authorization' },
+    rateLimit: { requestsPerSecond: 2 },
+    creditCost: 1,
+  },
+
+  {
+    key: 'coresignal.search_companies',
+    providerKey: 'coresignal',
+    actionKey: 'search_companies',
+    name: 'Search Companies',
+    description: 'Search for companies by industry, size, location, or technology used',
+    tags: ['search', 'coresignal', 'companies', 'filter', 'industry'],
+    inputs: [
+      { key: 'query', label: 'Search Query', description: 'Industry, technology, or company attribute', required: true, type: 'string', placeholder: 'e.g., SaaS companies using React' },
+      { key: 'size', label: 'Company Size', description: 'Employee count range', required: false, type: 'string', placeholder: 'e.g., 50-200' },
+    ],
+    output: { primaryField: 'companies', storeMode: 'full_object' },
+    endpoint: { method: 'POST', url: 'https://api.coresignal.com/cdapi/v1/linkedin/company/search/filter', authHeader: 'Authorization' },
+    rateLimit: { requestsPerSecond: 2 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // Adzuna Integrations
+  // ============================================================================
+
+  {
+    key: 'adzuna.search_jobs',
+    providerKey: 'adzuna',
+    actionKey: 'search_jobs',
+    name: 'Search Jobs',
+    description: 'Search job postings across 16 countries — find companies hiring for specific roles',
+    tags: ['jobs', 'adzuna', 'hiring', 'recruitment', 'job postings'],
+    inputs: [
+      { key: 'what', label: 'Job Title / Keywords', description: 'Job title or keyword to search', required: true, type: 'string', placeholder: 'e.g., software engineer' },
+      { key: 'where', label: 'Location', description: 'Location (city or country)', required: false, type: 'string', placeholder: 'e.g., London' },
+      { key: 'country', label: 'Country Code', description: '2-letter country code', required: false, type: 'string', placeholder: 'e.g., gb' },
+    ],
+    output: { primaryField: 'results', storeMode: 'full_object' },
+    endpoint: { method: 'GET', url: 'https://api.adzuna.com/v1/api/jobs/', authHeader: 'app_id' },
+    rateLimit: { requestsPerSecond: 5 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // Arbeitnow Integrations
+  // ============================================================================
+
+  {
+    key: 'arbeitnow.search_jobs',
+    providerKey: 'arbeitnow',
+    actionKey: 'search_jobs',
+    name: 'Search Jobs',
+    description: 'Search remote and tech job listings from Arbeitnow',
+    tags: ['jobs', 'arbeitnow', 'remote', 'tech', 'hiring'],
+    inputs: [{ key: 'query', label: 'Search Query', description: 'Job title or keyword', required: false, type: 'string', placeholder: 'e.g., python developer' }],
+    output: { primaryField: 'data', storeMode: 'full_object' },
+    endpoint: { method: 'GET', url: 'https://www.arbeitnow.com/api/job-board-api', authHeader: '' },
+    rateLimit: { requestsPerSecond: 5 },
+    creditCost: 0,
+  },
+
+  // ============================================================================
+  // People Data Labs Integrations
+  // ============================================================================
+
+  {
+    key: 'peopledatalabs.enrich_person',
+    providerKey: 'peopledatalabs',
+    actionKey: 'enrich_person',
+    name: 'Enrich Person',
+    description: 'Enrich a person profile — email, phone, job title, company, education, social links',
+    tags: ['enrichment', 'peopledatalabs', 'person', 'profile', 'B2B'],
+    inputs: [
+      { key: 'email', label: 'Email', description: 'Email address to enrich', required: false, type: 'email', placeholder: 'e.g., john@acme.com' },
+      { key: 'name', label: 'Full Name', description: 'Person\'s full name', required: false, type: 'string', placeholder: 'e.g., John Doe' },
+      { key: 'company', label: 'Company', description: 'Company name', required: false, type: 'string', placeholder: 'e.g., Stripe' },
+    ],
+    output: { primaryField: 'full_name', storeMode: 'full_object' },
+    endpoint: { method: 'GET', url: 'https://api.peopledatalabs.com/v5/person/enrich', authHeader: 'X-Api-Key' },
+    rateLimit: { requestsPerSecond: 10 },
+    creditCost: 1,
+  },
+
+  {
+    key: 'peopledatalabs.search_people',
+    providerKey: 'peopledatalabs',
+    actionKey: 'search_people',
+    name: 'Search People',
+    description: 'Search 1.5B+ profiles by job title, company, location, skills, and more',
+    tags: ['search', 'peopledatalabs', 'people', 'profiles', 'database'],
+    inputs: [
+      { key: 'query', label: 'Search Query (SQL)', description: 'Elasticsearch SQL query', required: true, type: 'string', placeholder: 'e.g., SELECT * FROM person WHERE job_company_name=\'Stripe\'' },
+    ],
+    output: { primaryField: 'data', storeMode: 'full_object' },
+    endpoint: { method: 'GET', url: 'https://api.peopledatalabs.com/v5/person/search', authHeader: 'X-Api-Key' },
+    rateLimit: { requestsPerSecond: 5 },
     creditCost: 1,
   },
 

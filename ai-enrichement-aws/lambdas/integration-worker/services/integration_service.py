@@ -654,6 +654,51 @@ INTEGRATIONS = {
         'auth_header': 'api_key',
         'input_keys': ['business_id', 'source'],
     },
+    # Coresignal integrations
+    'coresignal.get_company_employees': {
+        'endpoint': 'https://api.coresignal.com/cdapi/v1/linkedin/company/search/filter',
+        'method': 'POST',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['domain'],
+    },
+    'coresignal.search_companies': {
+        'endpoint': 'https://api.coresignal.com/cdapi/v1/linkedin/company/search/filter',
+        'method': 'POST',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['query', 'size'],
+    },
+    # Adzuna integrations
+    'adzuna.search_jobs': {
+        'endpoint': 'https://api.adzuna.com/v1/api/jobs/',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'app_id',
+        'input_keys': ['what', 'where', 'country'],
+    },
+    # Arbeitnow integrations
+    'arbeitnow.search_jobs': {
+        'endpoint': 'https://www.arbeitnow.com/api/job-board-api',
+        'method': 'GET',
+        'auth_type': 'none',
+        'input_keys': ['query'],
+    },
+    # People Data Labs integrations
+    'peopledatalabs.enrich_person': {
+        'endpoint': 'https://api.peopledatalabs.com/v5/person/enrich',
+        'method': 'GET',
+        'auth_type': 'header',
+        'auth_header': 'X-Api-Key',
+        'input_keys': ['email', 'name', 'company'],
+    },
+    'peopledatalabs.search_people': {
+        'endpoint': 'https://api.peopledatalabs.com/v5/person/search',
+        'method': 'GET',
+        'auth_type': 'header',
+        'auth_header': 'X-Api-Key',
+        'input_keys': ['query'],
+    },
     # ReverseContact integrations
     'reversecontact.reverse_email_lookup': {
         'endpoint': 'https://api.reversecontact.com/enrichment',
@@ -1106,6 +1151,18 @@ class IntegrationService:
                 integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
         elif provider == 'birdeye':
             return await self._execute_birdeye(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'coresignal':
+            return await self._execute_coresignal(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'adzuna':
+            return await self._execute_adzuna(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'arbeitnow':
+            return await self._execute_arbeitnow(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'peopledatalabs':
+            return await self._execute_peopledatalabs(
                 integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
         elif provider == 'reversecontact':
             return await self._execute_reversecontact(
@@ -2537,6 +2594,84 @@ class IntegrationService:
             return response.json()
         except httpx.TimeoutException: raise IntegrationError("Birdeye timed out")
         except httpx.RequestError as e: raise IntegrationError(f"Birdeye failed: {str(e)}")
+
+    async def _execute_coresignal(self, integration_key, integration, inputs, api_key):
+        """Coresignal: company data, employees, job postings from public sources."""
+        endpoint = integration['endpoint']
+        headers = {'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'}
+        if 'employees' in integration_key:
+            domain = inputs.get('domain', '').replace('https://', '').replace('http://', '').strip('/')
+            if not domain: raise IntegrationError("Coresignal: domain is required")
+            payload = {'website': domain}
+        else:
+            query = inputs.get('query', '')
+            if not query: raise IntegrationError("Coresignal: search query is required")
+            payload = {'keyword': query}
+            if inputs.get('size'): payload['employees_count'] = inputs['size']
+        logger.info(f"Coresignal call: POST {endpoint}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Coresignal")
+            if response.status_code in (401, 403): raise IntegrationError(f"Coresignal auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Coresignal error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Coresignal timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Coresignal failed: {str(e)}")
+
+    async def _execute_adzuna(self, integration_key, integration, inputs, api_key):
+        """Adzuna: job posting data across 16 countries. Auth via app_id + app_key query params."""
+        country = inputs.get('country', 'gb').lower()
+        endpoint = f"https://api.adzuna.com/v1/api/jobs/{country}/search/1"
+        what = inputs.get('what', '')
+        if not what: raise IntegrationError("Adzuna: job search keywords required")
+        params = {'app_id': api_key, 'app_key': api_key, 'what': what, 'results_per_page': 20}
+        if inputs.get('where'): params['where'] = inputs['where']
+        logger.info(f"Adzuna call: GET {endpoint} | what={what}")
+        try:
+            response = await self.client.get(endpoint, params=params)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Adzuna")
+            if response.status_code in (401, 403): raise IntegrationError(f"Adzuna auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Adzuna error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Adzuna timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Adzuna failed: {str(e)}")
+
+    async def _execute_arbeitnow(self, integration_key, integration, inputs, api_key):
+        """Arbeitnow: free job board API — no auth required."""
+        endpoint = integration['endpoint']
+        params = {}
+        if inputs.get('query'): params['search'] = inputs['query']
+        logger.info(f"Arbeitnow call: GET {endpoint}")
+        try:
+            response = await self.client.get(endpoint, params=params)
+            if response.status_code >= 400: raise IntegrationError(f"Arbeitnow error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Arbeitnow timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Arbeitnow failed: {str(e)}")
+
+    async def _execute_peopledatalabs(self, integration_key, integration, inputs, api_key):
+        """People Data Labs: person/company data API. Auth via X-Api-Key header."""
+        endpoint = integration['endpoint']
+        headers = {'X-Api-Key': api_key}
+        if 'search' in integration_key:
+            query = inputs.get('query', '')
+            if not query: raise IntegrationError("People Data Labs: SQL query is required")
+            params = {'sql': query, 'size': 10}
+        else:
+            params = {}
+            if inputs.get('email'): params['email'] = inputs['email']
+            if inputs.get('name'): params['name'] = inputs['name']
+            if inputs.get('company'): params['company'] = inputs['company']
+            if not params: raise IntegrationError("People Data Labs: at least one of email, name, or company required")
+        logger.info(f"People Data Labs call: GET {endpoint}")
+        try:
+            response = await self.client.get(endpoint, headers=headers, params=params)
+            if response.status_code == 429: raise RateLimitError("Rate limited by People Data Labs")
+            if response.status_code in (401, 403): raise IntegrationError(f"People Data Labs auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"People Data Labs error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("People Data Labs timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"People Data Labs failed: {str(e)}")
 
     async def _execute_reversecontact(
         self,
