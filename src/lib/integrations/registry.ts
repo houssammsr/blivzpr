@@ -102,6 +102,14 @@ export const PROVIDERS: Record<string, IntegrationProvider> = {
     authType: 'api_key',
     authLabel: 'API Token',
   },
+  proxycurl: {
+    key: 'proxycurl',
+    name: 'Proxycurl',
+    description: 'LinkedIn profile and company data API — scrape LinkedIn legally at scale',
+    website: 'https://nubela.co/proxycurl',
+    authType: 'api_key',
+    authLabel: 'API Key (Bearer Token)',
+  },
   humanlinker: {
     key: 'humanlinker',
     name: 'Humanlinker',
@@ -737,6 +745,76 @@ export const INTEGRATIONS: IntegrationDefinition[] = [
       authHeader: 'oauth',
     },
     dynamicInputs: true, // Placeholders are extracted from template at runtime
+  },
+
+  // ============================================================================
+  // Proxycurl Integrations
+  // ============================================================================
+
+  // Proxycurl - Get LinkedIn Profile
+  {
+    key: 'proxycurl.get_profile',
+    providerKey: 'proxycurl',
+    actionKey: 'get_profile',
+    name: 'Get LinkedIn Profile',
+    description: 'Scrape a LinkedIn profile — get name, headline, experience, education, skills, and more',
+    tags: ['linkedin', 'profile', 'scraping', 'enrichment', 'proxycurl', 'experience', 'skills'],
+    inputs: [
+      {
+        key: 'url',
+        label: 'LinkedIn Profile URL',
+        description: 'The LinkedIn profile URL to scrape',
+        required: true,
+        type: 'url',
+        placeholder: 'e.g., https://linkedin.com/in/johndoe',
+      },
+    ],
+    output: {
+      primaryField: 'full_name',
+      storeMode: 'full_object',
+    },
+    endpoint: {
+      method: 'GET',
+      url: 'https://nubela.co/proxycurl/api/v2/linkedin',
+      authHeader: 'Authorization',
+    },
+    rateLimit: {
+      requestsPerSecond: 2,
+    },
+    creditCost: 1,
+  },
+
+  // Proxycurl - Get LinkedIn Company
+  {
+    key: 'proxycurl.get_company',
+    providerKey: 'proxycurl',
+    actionKey: 'get_company',
+    name: 'Get LinkedIn Company',
+    description: 'Scrape a LinkedIn company page — get size, industry, specialties, funding, and more',
+    tags: ['linkedin', 'company', 'scraping', 'enrichment', 'proxycurl', 'industry', 'funding'],
+    inputs: [
+      {
+        key: 'url',
+        label: 'LinkedIn Company URL',
+        description: 'The LinkedIn company page URL to scrape',
+        required: true,
+        type: 'url',
+        placeholder: 'e.g., https://linkedin.com/company/google',
+      },
+    ],
+    output: {
+      primaryField: 'name',
+      storeMode: 'full_object',
+    },
+    endpoint: {
+      method: 'GET',
+      url: 'https://nubela.co/proxycurl/api/linkedin/company',
+      authHeader: 'Authorization',
+    },
+    rateLimit: {
+      requestsPerSecond: 2,
+    },
+    creditCost: 1,
   },
 
   // ============================================================================
