@@ -370,6 +370,57 @@ INTEGRATIONS = {
         'auth_header': 'api_key',
         'input_keys': ['domain'],
     },
+    # SecurityTrails integrations
+    'securitytrails.whois_lookup': {
+        'endpoint': 'https://api.securitytrails.com/v1/domain/',
+        'method': 'GET',
+        'auth_type': 'header',
+        'auth_header': 'APIKEY',
+        'input_keys': ['domain'],
+        'url_append_input': 'domain',
+    },
+    'securitytrails.dns_lookup': {
+        'endpoint': 'https://api.securitytrails.com/v1/domain/',
+        'method': 'GET',
+        'auth_type': 'header',
+        'auth_header': 'APIKEY',
+        'input_keys': ['domain'],
+        'url_append_input': 'domain',
+    },
+    'securitytrails.list_subdomains': {
+        'endpoint': 'https://api.securitytrails.com/v1/domain/',
+        'method': 'GET',
+        'auth_type': 'header',
+        'auth_header': 'APIKEY',
+        'input_keys': ['domain'],
+        'url_append_input': 'domain',
+        'url_suffix': '/subdomains',
+    },
+    # WhoisXML API integrations
+    'whoisxmlapi.whois_lookup': {
+        'endpoint': 'https://www.whoisxmlapi.com/whoisserver/WhoisService',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'apiKey',
+        'input_keys': ['domain'],
+    },
+    'whoisxmlapi.dns_lookup': {
+        'endpoint': 'https://www.whoisxmlapi.com/whoisserver/DNSService',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'apiKey',
+        'input_keys': ['domain', 'type'],
+    },
+    # DomainTools integrations
+    'domaintools.whois_lookup': {
+        'endpoint': 'https://api.domaintools.com/v1/',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'api_key',
+        'input_keys': ['domain'],
+        'url_append_input': 'domain',
+        'url_suffix': '/whois/parsed',
+    },
     # ReverseContact integrations
     'reversecontact.reverse_email_lookup': {
         'endpoint': 'https://api.reversecontact.com/enrichment',
@@ -741,6 +792,15 @@ class IntegrationService:
                 integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
         elif provider == 'lusha':
             return await self._execute_lusha(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'securitytrails':
+            return await self._execute_securitytrails(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'whoisxmlapi':
+            return await self._execute_whoisxmlapi(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'domaintools':
+            return await self._execute_domaintools(
                 integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
         elif provider == 'reversecontact':
             return await self._execute_reversecontact(
@@ -1608,6 +1668,63 @@ class IntegrationService:
             return response.json()
         except httpx.TimeoutException: raise IntegrationError("Lusha timed out")
         except httpx.RequestError as e: raise IntegrationError(f"Lusha failed: {str(e)}")
+
+    async def _execute_securitytrails(self, integration_key, integration, inputs, api_key):
+        """SecurityTrails: DNS, WHOIS, subdomain discovery."""
+        base_endpoint = integration['endpoint']
+        headers = {'APIKEY': api_key}
+        domain = inputs.get('domain', '').replace('https://', '').replace('http://', '').strip('/')
+        if not domain: raise IntegrationError("SecurityTrails: domain is required")
+        url_suffix = integration.get('url_suffix', '')
+        endpoint = f"{base_endpoint}{domain}{url_suffix}"
+        logger.info(f"SecurityTrails call: GET {endpoint}")
+        try:
+            response = await self.client.get(endpoint, headers=headers)
+            if response.status_code == 429: raise RateLimitError("Rate limited by SecurityTrails")
+            if response.status_code in (401, 403): raise IntegrationError(f"SecurityTrails auth failed ({response.status_code})")
+            if response.status_code == 404: return {'error': 'Domain not found', 'domain': domain}
+            if response.status_code >= 400: raise IntegrationError(f"SecurityTrails error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("SecurityTrails timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"SecurityTrails failed: {str(e)}")
+
+    async def _execute_whoisxmlapi(self, integration_key, integration, inputs, api_key):
+        """WhoisXML API: WHOIS + DNS lookup. Auth via apiKey query param."""
+        endpoint = integration['endpoint']
+        domain = inputs.get('domain', '').replace('https://', '').replace('http://', '').strip('/')
+        if not domain: raise IntegrationError("WhoisXML API: domain is required")
+        params = {'apiKey': api_key, 'domainName': domain, 'outputFormat': 'JSON'}
+        if 'dns' in integration_key:
+            record_type = inputs.get('type', 'A')
+            params['type'] = record_type
+        logger.info(f"WhoisXML API call: GET {endpoint} | domain={domain}")
+        try:
+            response = await self.client.get(endpoint, params=params)
+            if response.status_code == 429: raise RateLimitError("Rate limited by WhoisXML API")
+            if response.status_code in (401, 403): raise IntegrationError(f"WhoisXML API auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"WhoisXML API error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("WhoisXML API timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"WhoisXML API failed: {str(e)}")
+
+    async def _execute_domaintools(self, integration_key, integration, inputs, api_key):
+        """DomainTools: WHOIS with risk scoring. Auth via api_key query param."""
+        base_endpoint = integration['endpoint']
+        domain = inputs.get('domain', '').replace('https://', '').replace('http://', '').strip('/')
+        if not domain: raise IntegrationError("DomainTools: domain is required")
+        url_suffix = integration.get('url_suffix', '/whois/parsed')
+        endpoint = f"{base_endpoint}{domain}{url_suffix}"
+        params = {'api_key': api_key}
+        logger.info(f"DomainTools call: GET {endpoint}")
+        try:
+            response = await self.client.get(endpoint, params=params)
+            if response.status_code == 429: raise RateLimitError("Rate limited by DomainTools")
+            if response.status_code in (401, 403): raise IntegrationError(f"DomainTools auth failed ({response.status_code})")
+            if response.status_code == 404: return {'error': 'Domain not found', 'domain': domain}
+            if response.status_code >= 400: raise IntegrationError(f"DomainTools error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("DomainTools timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"DomainTools failed: {str(e)}")
 
     async def _execute_reversecontact(
         self,

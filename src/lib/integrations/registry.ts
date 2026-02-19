@@ -310,6 +310,30 @@ export const PROVIDERS: Record<string, IntegrationProvider> = {
     authType: 'api_key',
     authLabel: 'API Key',
   },
+  securitytrails: {
+    key: 'securitytrails',
+    name: 'SecurityTrails',
+    description: 'DNS history, WHOIS data, subdomain discovery, and IP intelligence',
+    website: 'https://securitytrails.com',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
+  whoisxmlapi: {
+    key: 'whoisxmlapi',
+    name: 'WhoisXML API',
+    description: 'WHOIS, DNS, IP, and domain intelligence — 50+ API products',
+    website: 'https://whoisxmlapi.com',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
+  domaintools: {
+    key: 'domaintools',
+    name: 'DomainTools',
+    description: 'Domain and IP intelligence — WHOIS, risk scoring, domain history',
+    website: 'https://domaintools.com',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
   reversecontact: {
     key: 'reversecontact',
     name: 'ReverseContact',
@@ -1555,6 +1579,105 @@ export const INTEGRATIONS: IntegrationDefinition[] = [
     output: { primaryField: 'company_name', storeMode: 'full_object' },
     endpoint: { method: 'POST', url: 'https://api.lusha.com/company', authHeader: 'api_key' },
     rateLimit: { requestsPerSecond: 5 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // SecurityTrails Integrations
+  // ============================================================================
+
+  {
+    key: 'securitytrails.whois_lookup',
+    providerKey: 'securitytrails',
+    actionKey: 'whois_lookup',
+    name: 'WHOIS Lookup',
+    description: 'Get WHOIS registration data for a domain — registrar, creation date, expiry, nameservers',
+    tags: ['WHOIS', 'domain', 'securitytrails', 'registrar', 'DNS'],
+    inputs: [{ key: 'domain', label: 'Domain', description: 'The domain to look up', required: true, type: 'string', placeholder: 'e.g., example.com' }],
+    output: { primaryField: 'current', storeMode: 'full_object' },
+    endpoint: { method: 'GET', url: 'https://api.securitytrails.com/v1/domain/', authHeader: 'APIKEY' },
+    rateLimit: { requestsPerSecond: 2 },
+    creditCost: 1,
+  },
+
+  {
+    key: 'securitytrails.dns_lookup',
+    providerKey: 'securitytrails',
+    actionKey: 'dns_lookup',
+    name: 'DNS Lookup',
+    description: 'Get DNS records (A, MX, NS, TXT, CNAME) for a domain',
+    tags: ['DNS', 'domain', 'securitytrails', 'records', 'MX'],
+    inputs: [{ key: 'domain', label: 'Domain', description: 'The domain to look up DNS for', required: true, type: 'string', placeholder: 'e.g., example.com' }],
+    output: { primaryField: 'current_dns', storeMode: 'full_object' },
+    endpoint: { method: 'GET', url: 'https://api.securitytrails.com/v1/domain/', authHeader: 'APIKEY' },
+    rateLimit: { requestsPerSecond: 2 },
+    creditCost: 1,
+  },
+
+  {
+    key: 'securitytrails.list_subdomains',
+    providerKey: 'securitytrails',
+    actionKey: 'list_subdomains',
+    name: 'List Subdomains',
+    description: 'Discover all subdomains of a domain — find hidden services and infrastructure',
+    tags: ['subdomains', 'domain', 'securitytrails', 'discovery', 'infrastructure'],
+    inputs: [{ key: 'domain', label: 'Domain', description: 'The domain to discover subdomains for', required: true, type: 'string', placeholder: 'e.g., example.com' }],
+    output: { primaryField: 'subdomains', storeMode: 'full_object' },
+    endpoint: { method: 'GET', url: 'https://api.securitytrails.com/v1/domain/', authHeader: 'APIKEY' },
+    rateLimit: { requestsPerSecond: 2 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // WhoisXML API Integrations
+  // ============================================================================
+
+  {
+    key: 'whoisxmlapi.whois_lookup',
+    providerKey: 'whoisxmlapi',
+    actionKey: 'whois_lookup',
+    name: 'WHOIS Lookup',
+    description: 'Get WHOIS data for a domain — registrant, dates, nameservers, status',
+    tags: ['WHOIS', 'domain', 'whoisxmlapi', 'registrant'],
+    inputs: [{ key: 'domain', label: 'Domain', description: 'The domain to look up', required: true, type: 'string', placeholder: 'e.g., example.com' }],
+    output: { primaryField: 'WhoisRecord', storeMode: 'full_object' },
+    endpoint: { method: 'GET', url: 'https://www.whoisxmlapi.com/whoisserver/WhoisService', authHeader: 'apiKey' },
+    rateLimit: { requestsPerSecond: 5 },
+    creditCost: 1,
+  },
+
+  {
+    key: 'whoisxmlapi.dns_lookup',
+    providerKey: 'whoisxmlapi',
+    actionKey: 'dns_lookup',
+    name: 'DNS Lookup',
+    description: 'Get DNS records for a domain via WhoisXML API',
+    tags: ['DNS', 'domain', 'whoisxmlapi', 'records'],
+    inputs: [
+      { key: 'domain', label: 'Domain', description: 'The domain to look up DNS for', required: true, type: 'string', placeholder: 'e.g., example.com' },
+      { key: 'type', label: 'Record Type', description: 'DNS record type (A, MX, NS, TXT, CNAME)', required: false, type: 'string', placeholder: 'e.g., A' },
+    ],
+    output: { primaryField: 'DNSData', storeMode: 'full_object' },
+    endpoint: { method: 'GET', url: 'https://www.whoisxmlapi.com/whoisserver/DNSService', authHeader: 'apiKey' },
+    rateLimit: { requestsPerSecond: 5 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // DomainTools Integrations
+  // ============================================================================
+
+  {
+    key: 'domaintools.whois_lookup',
+    providerKey: 'domaintools',
+    actionKey: 'whois_lookup',
+    name: 'WHOIS Lookup',
+    description: 'Get parsed WHOIS data with risk scoring and domain history',
+    tags: ['WHOIS', 'domain', 'domaintools', 'risk', 'history'],
+    inputs: [{ key: 'domain', label: 'Domain', description: 'The domain to look up', required: true, type: 'string', placeholder: 'e.g., example.com' }],
+    output: { primaryField: 'response', storeMode: 'full_object' },
+    endpoint: { method: 'GET', url: 'https://api.domaintools.com/v1/', authHeader: 'api_key' },
+    rateLimit: { requestsPerSecond: 2 },
     creditCost: 1,
   },
 
