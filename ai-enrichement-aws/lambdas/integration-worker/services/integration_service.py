@@ -582,6 +582,30 @@ INTEGRATIONS = {
         'input_keys': ['username'],
         'url_append_input': 'username',
     },
+    # Sendoso integrations
+    'sendoso.send_gift': {
+        'endpoint': 'https://api.sendoso.com/v2/sends',
+        'method': 'POST',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['recipient_email', 'recipient_name', 'gift_type', 'message'],
+    },
+    # Reachdesk integrations
+    'reachdesk.send_gift': {
+        'endpoint': 'https://api.reachdesk.com/v1/sends',
+        'method': 'POST',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['recipient_email', 'recipient_name', 'gift_id', 'message'],
+    },
+    # Alyce integrations
+    'alyce.send_gift': {
+        'endpoint': 'https://api.alyce.com/v1/gifts',
+        'method': 'POST',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['recipient_email', 'recipient_name', 'gift_id', 'message'],
+    },
     # ReverseContact integrations
     'reversecontact.reverse_email_lookup': {
         'endpoint': 'https://api.reversecontact.com/enrichment',
@@ -1007,6 +1031,15 @@ class IntegrationService:
                 integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
         elif provider == 'socialdata':
             return await self._execute_socialdata(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'sendoso':
+            return await self._execute_sendoso(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'reachdesk':
+            return await self._execute_reachdesk(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'alyce':
+            return await self._execute_alyce(
                 integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
         elif provider == 'reversecontact':
             return await self._execute_reversecontact(
@@ -2277,6 +2310,63 @@ class IntegrationService:
             return response.json()
         except httpx.TimeoutException: raise IntegrationError("SocialData timed out")
         except httpx.RequestError as e: raise IntegrationError(f"SocialData failed: {str(e)}")
+
+    async def _execute_sendoso(self, integration_key, integration, inputs, api_key):
+        """Sendoso: send gifts, swag, eGifts to prospects."""
+        endpoint = integration['endpoint']
+        headers = {'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'}
+        recipient_email = inputs.get('recipient_email', '')
+        recipient_name = inputs.get('recipient_name', '')
+        if not recipient_email or not recipient_name: raise IntegrationError("Sendoso: recipient_email and recipient_name required")
+        payload = {'recipient': {'email': recipient_email, 'name': recipient_name}, 'message': inputs.get('message', '')}
+        if inputs.get('gift_type'): payload['gift_type'] = inputs['gift_type']
+        logger.info(f"Sendoso call: POST {endpoint} | to: {recipient_email}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Sendoso")
+            if response.status_code in (401, 403): raise IntegrationError(f"Sendoso auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Sendoso error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Sendoso timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Sendoso failed: {str(e)}")
+
+    async def _execute_reachdesk(self, integration_key, integration, inputs, api_key):
+        """Reachdesk: direct mail + digital gifting for B2B."""
+        endpoint = integration['endpoint']
+        headers = {'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'}
+        recipient_email = inputs.get('recipient_email', '')
+        recipient_name = inputs.get('recipient_name', '')
+        gift_id = inputs.get('gift_id', '')
+        if not recipient_email or not recipient_name or not gift_id: raise IntegrationError("Reachdesk: recipient_email, recipient_name, and gift_id required")
+        payload = {'recipient': {'email': recipient_email, 'name': recipient_name}, 'gift_id': gift_id, 'message': inputs.get('message', '')}
+        logger.info(f"Reachdesk call: POST {endpoint} | to: {recipient_email}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Reachdesk")
+            if response.status_code in (401, 403): raise IntegrationError(f"Reachdesk auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Reachdesk error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Reachdesk timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Reachdesk failed: {str(e)}")
+
+    async def _execute_alyce(self, integration_key, integration, inputs, api_key):
+        """Alyce: AI-powered personal gifting for sales."""
+        endpoint = integration['endpoint']
+        headers = {'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'}
+        recipient_email = inputs.get('recipient_email', '')
+        recipient_name = inputs.get('recipient_name', '')
+        if not recipient_email or not recipient_name: raise IntegrationError("Alyce: recipient_email and recipient_name required")
+        payload = {'recipient': {'email': recipient_email, 'name': recipient_name}, 'message': inputs.get('message', '')}
+        if inputs.get('gift_id'): payload['gift_id'] = inputs['gift_id']
+        logger.info(f"Alyce call: POST {endpoint} | to: {recipient_email}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Alyce")
+            if response.status_code in (401, 403): raise IntegrationError(f"Alyce auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Alyce error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Alyce timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Alyce failed: {str(e)}")
 
     async def _execute_reversecontact(
         self,

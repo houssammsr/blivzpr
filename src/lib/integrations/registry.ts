@@ -454,6 +454,30 @@ export const PROVIDERS: Record<string, IntegrationProvider> = {
     authType: 'api_key',
     authLabel: 'API Key',
   },
+  sendoso: {
+    key: 'sendoso',
+    name: 'Sendoso',
+    description: 'Send gifts, swag, eGifts, and handwritten notes to prospects via API',
+    website: 'https://sendoso.com',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
+  reachdesk: {
+    key: 'reachdesk',
+    name: 'Reachdesk',
+    description: 'Direct mail + digital gifting for B2B sales — send gifts to close deals',
+    website: 'https://reachdesk.com',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
+  alyce: {
+    key: 'alyce',
+    name: 'Alyce',
+    description: 'AI-powered personal gifting for sales — send curated gifts to prospects',
+    website: 'https://alyce.com',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
   reversecontact: {
     key: 'reversecontact',
     name: 'ReverseContact',
@@ -2218,6 +2242,75 @@ export const INTEGRATIONS: IntegrationDefinition[] = [
     endpoint: { method: 'GET', url: 'https://api.socialdata.tools/twitter/user/', authHeader: 'Authorization' },
     rateLimit: { requestsPerSecond: 3 },
     creditCost: 1,
+  },
+
+  // ============================================================================
+  // Sendoso Integrations
+  // ============================================================================
+
+  {
+    key: 'sendoso.send_gift',
+    providerKey: 'sendoso',
+    actionKey: 'send_gift',
+    name: 'Send Gift',
+    description: 'Send a gift, swag item, or eGift card to a prospect — physical + digital gifting',
+    tags: ['gift', 'sendoso', 'swag', 'outreach', 'eGift', 'sales'],
+    inputs: [
+      { key: 'recipient_email', label: 'Recipient Email', description: 'Email of the recipient', required: true, type: 'email', placeholder: 'e.g., john@acme.com' },
+      { key: 'recipient_name', label: 'Recipient Name', description: 'Full name of the recipient', required: true, type: 'string', placeholder: 'e.g., John Doe' },
+      { key: 'gift_type', label: 'Gift Type', description: 'Type of gift (eGift, swag, handwritten)', required: false, type: 'string', placeholder: 'e.g., eGift' },
+      { key: 'message', label: 'Personal Message', description: 'A personal note to include with the gift', required: false, type: 'string', placeholder: 'e.g., Thanks for the great meeting!' },
+    ],
+    output: { primaryField: 'id', storeMode: 'full_object' },
+    endpoint: { method: 'POST', url: 'https://api.sendoso.com/v2/sends', authHeader: 'Authorization' },
+    rateLimit: { requestsPerSecond: 2 },
+    creditCost: 0,
+  },
+
+  // ============================================================================
+  // Reachdesk Integrations
+  // ============================================================================
+
+  {
+    key: 'reachdesk.send_gift',
+    providerKey: 'reachdesk',
+    actionKey: 'send_gift',
+    name: 'Send Gift',
+    description: 'Send a direct mail piece or digital gift to a B2B prospect',
+    tags: ['gift', 'reachdesk', 'direct mail', 'digital gift', 'outreach'],
+    inputs: [
+      { key: 'recipient_email', label: 'Recipient Email', description: 'Email of the recipient', required: true, type: 'email', placeholder: 'e.g., john@acme.com' },
+      { key: 'recipient_name', label: 'Recipient Name', description: 'Full name of the recipient', required: true, type: 'string', placeholder: 'e.g., John Doe' },
+      { key: 'gift_id', label: 'Gift ID', description: 'ID of the gift/campaign from your Reachdesk catalog', required: true, type: 'string', placeholder: 'e.g., gift_123' },
+      { key: 'message', label: 'Personal Message', description: 'Message to include', required: false, type: 'string', placeholder: 'e.g., Enjoy this on us!' },
+    ],
+    output: { primaryField: 'id', storeMode: 'full_object' },
+    endpoint: { method: 'POST', url: 'https://api.reachdesk.com/v1/sends', authHeader: 'Authorization' },
+    rateLimit: { requestsPerSecond: 2 },
+    creditCost: 0,
+  },
+
+  // ============================================================================
+  // Alyce Integrations
+  // ============================================================================
+
+  {
+    key: 'alyce.send_gift',
+    providerKey: 'alyce',
+    actionKey: 'send_gift',
+    name: 'Send Gift',
+    description: 'Send an AI-curated personal gift to a prospect — thoughtful gifting at scale',
+    tags: ['gift', 'alyce', 'personal', 'AI', 'outreach', 'sales'],
+    inputs: [
+      { key: 'recipient_email', label: 'Recipient Email', description: 'Email of the recipient', required: true, type: 'email', placeholder: 'e.g., john@acme.com' },
+      { key: 'recipient_name', label: 'Recipient Name', description: 'Full name of the recipient', required: true, type: 'string', placeholder: 'e.g., John Doe' },
+      { key: 'gift_id', label: 'Gift ID', description: 'ID of the gift from your Alyce catalog', required: false, type: 'string', placeholder: 'e.g., gift_456' },
+      { key: 'message', label: 'Personal Message', description: 'A personal note', required: false, type: 'string', placeholder: 'e.g., Thought you might enjoy this!' },
+    ],
+    output: { primaryField: 'id', storeMode: 'full_object' },
+    endpoint: { method: 'POST', url: 'https://api.alyce.com/v1/gifts', authHeader: 'Authorization' },
+    rateLimit: { requestsPerSecond: 2 },
+    creditCost: 0,
   },
 
   // ============================================================================
