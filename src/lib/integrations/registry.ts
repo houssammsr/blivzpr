@@ -118,6 +118,14 @@ export const PROVIDERS: Record<string, IntegrationProvider> = {
     authType: 'api_key',
     authLabel: 'API Key (Bearer Token)',
   },
+  predictleads: {
+    key: 'predictleads',
+    name: 'PredictLeads',
+    description: 'Company signals API — hiring intent, job postings, product launches, and growth signals',
+    website: 'https://predictleads.com',
+    authType: 'api_key',
+    authLabel: 'API Token',
+  },
   humanlinker: {
     key: 'humanlinker',
     name: 'Humanlinker',
@@ -753,6 +761,76 @@ export const INTEGRATIONS: IntegrationDefinition[] = [
       authHeader: 'oauth',
     },
     dynamicInputs: true, // Placeholders are extracted from template at runtime
+  },
+
+  // ============================================================================
+  // PredictLeads Integrations
+  // ============================================================================
+
+  // PredictLeads - Get Hiring Signals
+  {
+    key: 'predictleads.get_hiring_signals',
+    providerKey: 'predictleads',
+    actionKey: 'get_hiring_signals',
+    name: 'Get Hiring Signals',
+    description: 'Find active job openings for a company — indicates growth, budget, and hiring intent',
+    tags: ['hiring', 'job postings', 'signals', 'intent', 'predictleads', 'growth', 'jobs'],
+    inputs: [
+      {
+        key: 'domain',
+        label: 'Company Domain',
+        description: 'The company domain to check for job openings',
+        required: true,
+        type: 'string',
+        placeholder: 'e.g., stripe.com',
+      },
+    ],
+    output: {
+      primaryField: 'job_openings',
+      storeMode: 'full_object',
+    },
+    endpoint: {
+      method: 'GET',
+      url: 'https://predictleads.com/api/v2/companies/',
+      authHeader: 'X-Api-Token',
+    },
+    rateLimit: {
+      requestsPerSecond: 2,
+    },
+    creditCost: 1,
+  },
+
+  // PredictLeads - Get Company Signals
+  {
+    key: 'predictleads.get_company_signals',
+    providerKey: 'predictleads',
+    actionKey: 'get_company_signals',
+    name: 'Get Company Signals',
+    description: 'Get growth signals for a company — product launches, partnerships, funding, tech adoption',
+    tags: ['signals', 'growth', 'funding', 'product launch', 'predictleads', 'intent data'],
+    inputs: [
+      {
+        key: 'domain',
+        label: 'Company Domain',
+        description: 'The company domain to get signals for',
+        required: true,
+        type: 'string',
+        placeholder: 'e.g., stripe.com',
+      },
+    ],
+    output: {
+      primaryField: 'signals',
+      storeMode: 'full_object',
+    },
+    endpoint: {
+      method: 'GET',
+      url: 'https://predictleads.com/api/v2/companies/',
+      authHeader: 'X-Api-Token',
+    },
+    rateLimit: {
+      requestsPerSecond: 2,
+    },
+    creditCost: 1,
   },
 
   // ============================================================================

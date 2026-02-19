@@ -116,6 +116,25 @@ INTEGRATIONS = {
         'auth_prefix': 'Bearer ',
         'input_keys': ['domain'],
     },
+    # PredictLeads integrations
+    'predictleads.get_hiring_signals': {
+        'endpoint': 'https://predictleads.com/api/v2/companies/',
+        'method': 'GET',
+        'auth_type': 'header',
+        'auth_header': 'X-Api-Token',
+        'input_keys': ['domain'],
+        'url_append_input': 'domain',
+        'url_suffix': '/job_openings',
+    },
+    'predictleads.get_company_signals': {
+        'endpoint': 'https://predictleads.com/api/v2/companies/',
+        'method': 'GET',
+        'auth_type': 'header',
+        'auth_header': 'X-Api-Token',
+        'input_keys': ['domain'],
+        'url_append_input': 'domain',
+        'url_suffix': '/signals',
+    },
     # BrandFetch integrations
     'brandfetch.get_brand_assets': {
         'endpoint': 'https://api.brandfetch.io/v2/brands/',
@@ -382,6 +401,13 @@ class IntegrationService:
             )
         elif provider == 'companyenrich':
             return await self._execute_companyenrich(
+                integration_key=integration_key,
+                integration=integration,
+                inputs=resolved_inputs,
+                api_key=api_key
+            )
+        elif provider == 'predictleads':
+            return await self._execute_predictleads(
                 integration_key=integration_key,
                 integration=integration,
                 inputs=resolved_inputs,
@@ -763,6 +789,44 @@ class IntegrationService:
             raise IntegrationError("CompanyEnrich API request timed out")
         except httpx.RequestError as e:
             raise IntegrationError(f"CompanyEnrich API request failed: {str(e)}")
+
+    async def _execute_predictleads(
+        self,
+        integration_key: str,
+        integration: Dict[str, Any],
+        inputs: Dict[str, str],
+        api_key: str
+    ) -> Dict[str, Any]:
+        """Execute a PredictLeads API request. URL: /companies/{domain}/job_openings or /signals."""
+        base_endpoint = integration['endpoint']
+        url_suffix = integration.get('url_suffix', '')
+        headers = {'X-Api-Token': api_key}
+
+        domain = inputs.get('domain', '')
+        if not domain:
+            raise IntegrationError("PredictLeads: domain is required")
+        domain = domain.replace('https://', '').replace('http://', '').strip('/')
+        endpoint = f"{base_endpoint}{domain}{url_suffix}"
+
+        logger.info(f"PredictLeads API call: GET {endpoint}")
+
+        try:
+            response = await self.client.get(endpoint, headers=headers)
+            if response.status_code == 429:
+                raise RateLimitError("Rate limited by PredictLeads")
+            if response.status_code in (401, 403):
+                raise IntegrationError(f"PredictLeads authentication failed ({response.status_code})")
+            if response.status_code == 404:
+                return {'error': 'Company not found', 'domain': domain}
+            if response.status_code >= 400:
+                raise IntegrationError(f"PredictLeads API error: {response.status_code}")
+            result = response.json()
+            logger.info(f"PredictLeads: received signals for {domain}")
+            return result
+        except httpx.TimeoutException:
+            raise IntegrationError("PredictLeads API request timed out")
+        except httpx.RequestError as e:
+            raise IntegrationError(f"PredictLeads API request failed: {str(e)}")
 
     async def _execute_brandfetch(
         self,
