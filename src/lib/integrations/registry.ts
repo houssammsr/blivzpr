@@ -102,6 +102,14 @@ export const PROVIDERS: Record<string, IntegrationProvider> = {
     authType: 'api_key',
     authLabel: 'API Token',
   },
+  numverify: {
+    key: 'numverify',
+    name: 'Numverify',
+    description: 'Phone number validation, carrier lookup, and line type detection API',
+    website: 'https://numverify.com',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
   wappalyzer: {
     key: 'wappalyzer',
     name: 'Wappalyzer',
@@ -705,6 +713,50 @@ export const INTEGRATIONS: IntegrationDefinition[] = [
       authHeader: 'oauth',
     },
     dynamicInputs: true, // Placeholders are extracted from template at runtime
+  },
+
+  // ============================================================================
+  // Numverify Integrations
+  // ============================================================================
+
+  // Numverify - Validate Phone Number
+  {
+    key: 'numverify.validate_phone',
+    providerKey: 'numverify',
+    actionKey: 'validate_phone',
+    name: 'Validate Phone Number',
+    description: 'Validate a phone number and get carrier, line type (mobile/landline), location, and international formatting',
+    tags: ['phone validation', 'phone verification', 'carrier lookup', 'line type', 'mobile', 'landline', 'numverify', 'phone'],
+    inputs: [
+      {
+        key: 'number',
+        label: 'Phone Number',
+        description: 'The phone number to validate (with country code, e.g., 14158586273)',
+        required: true,
+        type: 'string',
+        placeholder: 'e.g., 14158586273',
+      },
+      {
+        key: 'country_code',
+        label: 'Country Code (Optional)',
+        description: 'ISO 2-letter country code to narrow validation (e.g., US, GB, FR)',
+        required: false,
+        type: 'string',
+        placeholder: 'e.g., US',
+      },
+    ],
+    output: {
+      primaryField: 'valid',
+      storeMode: 'full_object',
+    },
+    endpoint: {
+      method: 'GET',
+      url: 'https://api.apilayer.com/number_verification/validate',
+      authHeader: 'apikey',
+    },
+    rateLimit: {
+      requestsPerSecond: 5,
+    },
   },
 
   // ============================================================================

@@ -116,6 +116,14 @@ INTEGRATIONS = {
         'auth_prefix': 'Bearer ',
         'input_keys': ['domain'],
     },
+    # Numverify integrations
+    'numverify.validate_phone': {
+        'endpoint': 'https://api.apilayer.com/number_verification/validate',
+        'method': 'GET',
+        'auth_type': 'header',
+        'auth_header': 'apikey',
+        'input_keys': ['number', 'country_code'],
+    },
     # Wappalyzer integrations
     'wappalyzer.lookup': {
         'endpoint': 'https://api.wappalyzer.com/v2/lookup/',
@@ -312,6 +320,13 @@ class IntegrationService:
             )
         elif provider == 'companyenrich':
             return await self._execute_companyenrich(
+                integration_key=integration_key,
+                integration=integration,
+                inputs=resolved_inputs,
+                api_key=api_key
+            )
+        elif provider == 'numverify':
+            return await self._execute_numverify(
                 integration_key=integration_key,
                 integration=integration,
                 inputs=resolved_inputs,
@@ -651,6 +666,85 @@ class IntegrationService:
             raise IntegrationError("CompanyEnrich API request timed out")
         except httpx.RequestError as e:
             raise IntegrationError(f"CompanyEnrich API request failed: {str(e)}")
+
+    async def _execute_numverify(
+        self,
+        integration_key: str,
+        integration: Dict[str, Any],
+        inputs: Dict[str, str],
+        api_key: str
+    ) -> Dict[str, Any]:
+        """
+        Execute a Numverify API request.
+        Numverify uses 'apikey' header authentication (via APILayer).
+        Returns phone validation, carrier, line type, and location data.
+        """
+        endpoint = integration['endpoint']
+
+        headers = {
+            'apikey': api_key,
+        }
+
+        number = inputs.get('number', '')
+        if not number:
+            raise IntegrationError("Numverify: phone number is required")
+
+        # Strip common formatting characters
+        number = number.replace(' ', '').replace('-', '').replace('(', '').replace(')', '').replace('+', '')
+
+        params = {
+            'number': number,
+        }
+
+        # Add optional country code
+        country_code = inputs.get('country_code', '')
+        if country_code:
+            params['country_code'] = country_code.upper()
+
+        logger.info(f"Numverify API call: GET {endpoint}")
+        logger.info(f"Number: {number[:4]}***")
+
+        try:
+            response = await self.client.get(
+                endpoint,
+                headers=headers,
+                params=params
+            )
+
+            # Check for rate limiting
+            if response.status_code == 429:
+                retry_after = response.headers.get('Retry-After', '60')
+                raise RateLimitError(f"Rate limited by Numverify. Retry after {retry_after}s")
+
+            # Check for auth errors
+            if response.status_code in (401, 403):
+                logger.error(f"Numverify auth error: {response.status_code}")
+                raise IntegrationError(f"Numverify authentication failed ({response.status_code}). Check your API key.")
+
+            # Check for other errors
+            if response.status_code >= 400:
+                error_text = response.text[:500]
+                logger.error(f"Numverify API error: {response.status_code} - {error_text}")
+                raise IntegrationError(f"Numverify API error: {response.status_code}")
+
+            # Parse response
+            result = response.json()
+
+            # Check for API-level errors
+            if isinstance(result, dict) and 'error' in result:
+                error_info = result['error']
+                error_msg = error_info.get('info', 'Unknown error') if isinstance(error_info, dict) else str(error_info)
+                logger.error(f"Numverify API returned error: {error_msg}")
+                raise IntegrationError(f"Numverify error: {error_msg}")
+
+            logger.info(f"Numverify response: valid={result.get('valid')}, line_type={result.get('line_type', 'unknown')}")
+
+            return result
+
+        except httpx.TimeoutException:
+            raise IntegrationError("Numverify API request timed out")
+        except httpx.RequestError as e:
+            raise IntegrationError(f"Numverify API request failed: {str(e)}")
 
     async def _execute_wappalyzer(
         self,
