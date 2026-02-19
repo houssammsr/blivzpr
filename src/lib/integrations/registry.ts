@@ -246,6 +246,70 @@ export const PROVIDERS: Record<string, IntegrationProvider> = {
     authType: 'api_key',
     authLabel: 'API Key',
   },
+  hunter: {
+    key: 'hunter',
+    name: 'Hunter',
+    description: 'Domain email search, email finder, and verifier — 100M+ professional contacts',
+    website: 'https://hunter.io',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
+  snov: {
+    key: 'snov',
+    name: 'Snov.io',
+    description: 'Email finder + verifier + drip campaigns — all-in-one outreach API',
+    website: 'https://snov.io',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
+  voilanorbert: {
+    key: 'voilanorbert',
+    name: 'VoilaNorbert',
+    description: 'Email finder with confidence scoring — find anyone\'s professional email',
+    website: 'https://voilanorbert.com',
+    authType: 'api_key',
+    authLabel: 'API Token',
+  },
+  anymailfinder: {
+    key: 'anymailfinder',
+    name: 'Anymail Finder',
+    description: 'Email finder — only charges for verified emails, pay-per-result model',
+    website: 'https://anymailfinder.com',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
+  getprospect: {
+    key: 'getprospect',
+    name: 'GetProspect',
+    description: 'Email finder + LinkedIn scraping + B2B contact database',
+    website: 'https://getprospect.com',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
+  leadmagic: {
+    key: 'leadmagic',
+    name: 'LeadMagic',
+    description: 'Waterfall email + phone enrichment — tries multiple data sources automatically',
+    website: 'https://leadmagic.io',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
+  kaspr: {
+    key: 'kaspr',
+    name: 'Kaspr',
+    description: 'LinkedIn email + phone finder — real-time B2B contact data',
+    website: 'https://kaspr.io',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
+  lusha: {
+    key: 'lusha',
+    name: 'Lusha',
+    description: 'B2B contact data — emails, phone numbers, and company enrichment from LinkedIn',
+    website: 'https://lusha.com',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
   reversecontact: {
     key: 'reversecontact',
     name: 'ReverseContact',
@@ -1197,6 +1261,300 @@ export const INTEGRATIONS: IntegrationDefinition[] = [
     output: { primaryField: 'email', storeMode: 'full_object' },
     endpoint: { method: 'POST', url: 'https://api.dropcontact.io/batch', authHeader: 'X-Access-Token' },
     rateLimit: { requestsPerSecond: 2 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // Hunter Integrations
+  // ============================================================================
+
+  {
+    key: 'hunter.find_email',
+    providerKey: 'hunter',
+    actionKey: 'find_email',
+    name: 'Find Email',
+    description: 'Find the email address of any professional using their name and company domain',
+    tags: ['email finder', 'hunter', 'prospecting', 'B2B'],
+    inputs: [
+      { key: 'first_name', label: 'First Name', description: 'Person\'s first name', required: true, type: 'string', placeholder: 'e.g., John' },
+      { key: 'last_name', label: 'Last Name', description: 'Person\'s last name', required: true, type: 'string', placeholder: 'e.g., Doe' },
+      { key: 'domain', label: 'Company Domain', description: 'The company domain', required: true, type: 'string', placeholder: 'e.g., acme.com' },
+    ],
+    output: { primaryField: 'email', storeMode: 'full_object' },
+    endpoint: { method: 'GET', url: 'https://api.hunter.io/v2/email-finder', authHeader: 'api_key' },
+    rateLimit: { requestsPerSecond: 10 },
+    creditCost: 1,
+  },
+
+  {
+    key: 'hunter.verify_email',
+    providerKey: 'hunter',
+    actionKey: 'verify_email',
+    name: 'Verify Email',
+    description: 'Verify if an email address is valid and deliverable',
+    tags: ['email verification', 'hunter', 'validation'],
+    inputs: [{ key: 'email', label: 'Email Address', description: 'The email to verify', required: true, type: 'string', placeholder: 'e.g., john@acme.com' }],
+    output: { primaryField: 'result', storeMode: 'full_object' },
+    endpoint: { method: 'GET', url: 'https://api.hunter.io/v2/email-verifier', authHeader: 'api_key' },
+    rateLimit: { requestsPerSecond: 10 },
+    creditCost: 1,
+  },
+
+  {
+    key: 'hunter.domain_search',
+    providerKey: 'hunter',
+    actionKey: 'domain_search',
+    name: 'Domain Search',
+    description: 'Find all email addresses associated with a company domain',
+    tags: ['domain search', 'hunter', 'email finder', 'company'],
+    inputs: [{ key: 'domain', label: 'Company Domain', description: 'The domain to search', required: true, type: 'string', placeholder: 'e.g., stripe.com' }],
+    output: { primaryField: 'emails', storeMode: 'full_object' },
+    endpoint: { method: 'GET', url: 'https://api.hunter.io/v2/domain-search', authHeader: 'api_key' },
+    rateLimit: { requestsPerSecond: 10 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // Snov.io Integrations
+  // ============================================================================
+
+  {
+    key: 'snov.find_email',
+    providerKey: 'snov',
+    actionKey: 'find_email',
+    name: 'Find Email',
+    description: 'Find a professional email address by name and domain',
+    tags: ['email finder', 'snov', 'prospecting'],
+    inputs: [
+      { key: 'first_name', label: 'First Name', description: 'Person\'s first name', required: true, type: 'string', placeholder: 'e.g., John' },
+      { key: 'last_name', label: 'Last Name', description: 'Person\'s last name', required: true, type: 'string', placeholder: 'e.g., Doe' },
+      { key: 'domain', label: 'Company Domain', description: 'The company domain', required: true, type: 'string', placeholder: 'e.g., acme.com' },
+    ],
+    output: { primaryField: 'email', storeMode: 'full_object' },
+    endpoint: { method: 'POST', url: 'https://api.snov.io/v1/get-emails-from-names', authHeader: 'Authorization' },
+    rateLimit: { requestsPerSecond: 5 },
+    creditCost: 1,
+  },
+
+  {
+    key: 'snov.verify_email',
+    providerKey: 'snov',
+    actionKey: 'verify_email',
+    name: 'Verify Email',
+    description: 'Check if an email address is valid and deliverable',
+    tags: ['email verification', 'snov', 'validation'],
+    inputs: [{ key: 'email', label: 'Email Address', description: 'The email to verify', required: true, type: 'string', placeholder: 'e.g., john@acme.com' }],
+    output: { primaryField: 'result', storeMode: 'full_object' },
+    endpoint: { method: 'POST', url: 'https://api.snov.io/v1/get-emails-verification-status', authHeader: 'Authorization' },
+    rateLimit: { requestsPerSecond: 5 },
+    creditCost: 1,
+  },
+
+  {
+    key: 'snov.get_prospects_by_domain',
+    providerKey: 'snov',
+    actionKey: 'get_prospects_by_domain',
+    name: 'Get Prospects by Domain',
+    description: 'Find all prospects associated with a company domain',
+    tags: ['domain search', 'snov', 'prospecting', 'company'],
+    inputs: [{ key: 'domain', label: 'Company Domain', description: 'The domain to search', required: true, type: 'string', placeholder: 'e.g., stripe.com' }],
+    output: { primaryField: 'emails', storeMode: 'full_object' },
+    endpoint: { method: 'POST', url: 'https://api.snov.io/v2/domain-emails-with-info', authHeader: 'Authorization' },
+    rateLimit: { requestsPerSecond: 5 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // VoilaNorbert Integrations
+  // ============================================================================
+
+  {
+    key: 'voilanorbert.find_email',
+    providerKey: 'voilanorbert',
+    actionKey: 'find_email',
+    name: 'Find Email',
+    description: 'Find a professional email with confidence scoring',
+    tags: ['email finder', 'voilanorbert', 'prospecting'],
+    inputs: [
+      { key: 'name', label: 'Full Name', description: 'Person\'s full name', required: true, type: 'string', placeholder: 'e.g., John Doe' },
+      { key: 'domain', label: 'Company Domain', description: 'The company domain', required: true, type: 'string', placeholder: 'e.g., acme.com' },
+    ],
+    output: { primaryField: 'email', storeMode: 'full_object' },
+    endpoint: { method: 'POST', url: 'https://api.voilanorbert.com/2018-01-08/search/new', authHeader: 'Authorization' },
+    rateLimit: { requestsPerSecond: 3 },
+    creditCost: 1,
+  },
+
+  {
+    key: 'voilanorbert.verify_email',
+    providerKey: 'voilanorbert',
+    actionKey: 'verify_email',
+    name: 'Verify Email',
+    description: 'Verify an email address for deliverability',
+    tags: ['email verification', 'voilanorbert', 'validation'],
+    inputs: [{ key: 'email', label: 'Email Address', description: 'The email to verify', required: true, type: 'string', placeholder: 'e.g., john@acme.com' }],
+    output: { primaryField: 'result', storeMode: 'full_object' },
+    endpoint: { method: 'POST', url: 'https://api.voilanorbert.com/2018-01-08/verify/new', authHeader: 'Authorization' },
+    rateLimit: { requestsPerSecond: 3 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // Anymail Finder Integrations
+  // ============================================================================
+
+  {
+    key: 'anymailfinder.find_email',
+    providerKey: 'anymailfinder',
+    actionKey: 'find_email',
+    name: 'Find Email',
+    description: 'Find a professional email — only charges for verified results',
+    tags: ['email finder', 'anymailfinder', 'prospecting', 'pay-per-result'],
+    inputs: [
+      { key: 'full_name', label: 'Full Name', description: 'Person\'s full name', required: true, type: 'string', placeholder: 'e.g., John Doe' },
+      { key: 'domain', label: 'Company Domain', description: 'The company domain', required: true, type: 'string', placeholder: 'e.g., acme.com' },
+    ],
+    output: { primaryField: 'email', storeMode: 'full_object' },
+    endpoint: { method: 'POST', url: 'https://api.anymailfinder.com/v5.0/search/person.json', authHeader: 'Authorization' },
+    rateLimit: { requestsPerSecond: 3 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // GetProspect Integrations
+  // ============================================================================
+
+  {
+    key: 'getprospect.find_email',
+    providerKey: 'getprospect',
+    actionKey: 'find_email',
+    name: 'Find Email',
+    description: 'Find a professional email using name and company domain',
+    tags: ['email finder', 'getprospect', 'prospecting', 'LinkedIn'],
+    inputs: [
+      { key: 'first_name', label: 'First Name', description: 'Person\'s first name', required: true, type: 'string', placeholder: 'e.g., John' },
+      { key: 'last_name', label: 'Last Name', description: 'Person\'s last name', required: true, type: 'string', placeholder: 'e.g., Doe' },
+      { key: 'domain', label: 'Company Domain', description: 'The company domain', required: true, type: 'string', placeholder: 'e.g., acme.com' },
+    ],
+    output: { primaryField: 'email', storeMode: 'full_object' },
+    endpoint: { method: 'GET', url: 'https://api.getprospect.com/public/v1/email/find', authHeader: 'apiKey' },
+    rateLimit: { requestsPerSecond: 3 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // LeadMagic Integrations
+  // ============================================================================
+
+  {
+    key: 'leadmagic.enrich_email',
+    providerKey: 'leadmagic',
+    actionKey: 'enrich_email',
+    name: 'Enrich Email',
+    description: 'Waterfall email enrichment — tries multiple data sources to find the best email',
+    tags: ['email finder', 'waterfall', 'leadmagic', 'enrichment'],
+    inputs: [
+      { key: 'first_name', label: 'First Name', description: 'Person\'s first name', required: true, type: 'string', placeholder: 'e.g., John' },
+      { key: 'last_name', label: 'Last Name', description: 'Person\'s last name', required: true, type: 'string', placeholder: 'e.g., Doe' },
+      { key: 'domain', label: 'Company Domain', description: 'The company domain', required: true, type: 'string', placeholder: 'e.g., acme.com' },
+    ],
+    output: { primaryField: 'email', storeMode: 'full_object' },
+    endpoint: { method: 'POST', url: 'https://api.leadmagic.io/email-finder', authHeader: 'X-API-Key' },
+    rateLimit: { requestsPerSecond: 5 },
+    creditCost: 1,
+  },
+
+  {
+    key: 'leadmagic.enrich_phone',
+    providerKey: 'leadmagic',
+    actionKey: 'enrich_phone',
+    name: 'Enrich Phone',
+    description: 'Waterfall phone enrichment — find mobile and direct phone numbers',
+    tags: ['phone finder', 'waterfall', 'leadmagic', 'enrichment', 'mobile'],
+    inputs: [
+      { key: 'first_name', label: 'First Name', description: 'Person\'s first name', required: true, type: 'string', placeholder: 'e.g., John' },
+      { key: 'last_name', label: 'Last Name', description: 'Person\'s last name', required: true, type: 'string', placeholder: 'e.g., Doe' },
+      { key: 'domain', label: 'Company Domain', description: 'The company domain', required: true, type: 'string', placeholder: 'e.g., acme.com' },
+    ],
+    output: { primaryField: 'phone', storeMode: 'full_object' },
+    endpoint: { method: 'POST', url: 'https://api.leadmagic.io/phone-finder', authHeader: 'X-API-Key' },
+    rateLimit: { requestsPerSecond: 5 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // Kaspr Integrations
+  // ============================================================================
+
+  {
+    key: 'kaspr.find_email',
+    providerKey: 'kaspr',
+    actionKey: 'find_email',
+    name: 'Find Email',
+    description: 'Find a professional email from LinkedIn profile data',
+    tags: ['email finder', 'kaspr', 'LinkedIn', 'prospecting'],
+    inputs: [
+      { key: 'first_name', label: 'First Name', description: 'Person\'s first name', required: true, type: 'string', placeholder: 'e.g., John' },
+      { key: 'last_name', label: 'Last Name', description: 'Person\'s last name', required: true, type: 'string', placeholder: 'e.g., Doe' },
+      { key: 'domain', label: 'Company Domain', description: 'The company domain', required: true, type: 'string', placeholder: 'e.g., acme.com' },
+    ],
+    output: { primaryField: 'email', storeMode: 'full_object' },
+    endpoint: { method: 'POST', url: 'https://api.kaspr.io/v1/email-finder', authHeader: 'X-API-Key' },
+    rateLimit: { requestsPerSecond: 3 },
+    creditCost: 1,
+  },
+
+  {
+    key: 'kaspr.find_phone',
+    providerKey: 'kaspr',
+    actionKey: 'find_phone',
+    name: 'Find Phone',
+    description: 'Find a direct or mobile phone number from LinkedIn profile data',
+    tags: ['phone finder', 'kaspr', 'LinkedIn', 'mobile'],
+    inputs: [
+      { key: 'first_name', label: 'First Name', description: 'Person\'s first name', required: true, type: 'string', placeholder: 'e.g., John' },
+      { key: 'last_name', label: 'Last Name', description: 'Person\'s last name', required: true, type: 'string', placeholder: 'e.g., Doe' },
+      { key: 'domain', label: 'Company Domain', description: 'The company domain', required: true, type: 'string', placeholder: 'e.g., acme.com' },
+    ],
+    output: { primaryField: 'phone', storeMode: 'full_object' },
+    endpoint: { method: 'POST', url: 'https://api.kaspr.io/v1/phone-finder', authHeader: 'X-API-Key' },
+    rateLimit: { requestsPerSecond: 3 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // Lusha Integrations
+  // ============================================================================
+
+  {
+    key: 'lusha.find_contact',
+    providerKey: 'lusha',
+    actionKey: 'find_contact',
+    name: 'Find Contact',
+    description: 'Find email and phone number for a professional contact',
+    tags: ['contact finder', 'lusha', 'email', 'phone', 'B2B'],
+    inputs: [
+      { key: 'first_name', label: 'First Name', description: 'Person\'s first name', required: true, type: 'string', placeholder: 'e.g., John' },
+      { key: 'last_name', label: 'Last Name', description: 'Person\'s last name', required: true, type: 'string', placeholder: 'e.g., Doe' },
+      { key: 'company', label: 'Company Name', description: 'The company name', required: true, type: 'string', placeholder: 'e.g., Google' },
+    ],
+    output: { primaryField: 'email', storeMode: 'full_object' },
+    endpoint: { method: 'POST', url: 'https://api.lusha.com/person', authHeader: 'api_key' },
+    rateLimit: { requestsPerSecond: 5 },
+    creditCost: 1,
+  },
+
+  {
+    key: 'lusha.enrich_company',
+    providerKey: 'lusha',
+    actionKey: 'enrich_company',
+    name: 'Enrich Company',
+    description: 'Get company data — revenue, employee count, industry, and technology stack',
+    tags: ['company enrichment', 'lusha', 'firmographic', 'B2B'],
+    inputs: [{ key: 'domain', label: 'Company Domain', description: 'The company domain', required: true, type: 'string', placeholder: 'e.g., stripe.com' }],
+    output: { primaryField: 'company_name', storeMode: 'full_object' },
+    endpoint: { method: 'POST', url: 'https://api.lusha.com/company', authHeader: 'api_key' },
+    rateLimit: { requestsPerSecond: 5 },
     creditCost: 1,
   },
 

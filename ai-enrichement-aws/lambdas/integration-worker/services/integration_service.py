@@ -250,6 +250,126 @@ INTEGRATIONS = {
         'auth_header': 'X-Access-Token',
         'input_keys': ['first_name', 'last_name', 'company'],
     },
+    # Hunter integrations
+    'hunter.find_email': {
+        'endpoint': 'https://api.hunter.io/v2/email-finder',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'api_key',
+        'input_keys': ['first_name', 'last_name', 'domain'],
+    },
+    'hunter.verify_email': {
+        'endpoint': 'https://api.hunter.io/v2/email-verifier',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'api_key',
+        'input_keys': ['email'],
+    },
+    'hunter.domain_search': {
+        'endpoint': 'https://api.hunter.io/v2/domain-search',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'api_key',
+        'input_keys': ['domain'],
+    },
+    # Snov.io integrations
+    'snov.find_email': {
+        'endpoint': 'https://api.snov.io/v1/get-emails-from-names',
+        'method': 'POST',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['first_name', 'last_name', 'domain'],
+    },
+    'snov.verify_email': {
+        'endpoint': 'https://api.snov.io/v1/get-emails-verification-status',
+        'method': 'POST',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['email'],
+    },
+    'snov.get_prospects_by_domain': {
+        'endpoint': 'https://api.snov.io/v2/domain-emails-with-info',
+        'method': 'POST',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['domain'],
+    },
+    # VoilaNorbert integrations
+    'voilanorbert.find_email': {
+        'endpoint': 'https://api.voilanorbert.com/2018-01-08/search/new',
+        'method': 'POST',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['name', 'domain'],
+    },
+    'voilanorbert.verify_email': {
+        'endpoint': 'https://api.voilanorbert.com/2018-01-08/verify/new',
+        'method': 'POST',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['email'],
+    },
+    # Anymail Finder integrations
+    'anymailfinder.find_email': {
+        'endpoint': 'https://api.anymailfinder.com/v5.0/search/person.json',
+        'method': 'POST',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['full_name', 'domain'],
+    },
+    # GetProspect integrations
+    'getprospect.find_email': {
+        'endpoint': 'https://api.getprospect.com/public/v1/email/find',
+        'method': 'GET',
+        'auth_type': 'header',
+        'auth_header': 'apiKey',
+        'input_keys': ['first_name', 'last_name', 'domain'],
+    },
+    # LeadMagic integrations
+    'leadmagic.enrich_email': {
+        'endpoint': 'https://api.leadmagic.io/email-finder',
+        'method': 'POST',
+        'auth_type': 'header',
+        'auth_header': 'X-API-Key',
+        'input_keys': ['first_name', 'last_name', 'domain'],
+    },
+    'leadmagic.enrich_phone': {
+        'endpoint': 'https://api.leadmagic.io/phone-finder',
+        'method': 'POST',
+        'auth_type': 'header',
+        'auth_header': 'X-API-Key',
+        'input_keys': ['first_name', 'last_name', 'domain'],
+    },
+    # Kaspr integrations
+    'kaspr.find_email': {
+        'endpoint': 'https://api.kaspr.io/v1/email-finder',
+        'method': 'POST',
+        'auth_type': 'header',
+        'auth_header': 'X-API-Key',
+        'input_keys': ['first_name', 'last_name', 'domain'],
+    },
+    'kaspr.find_phone': {
+        'endpoint': 'https://api.kaspr.io/v1/phone-finder',
+        'method': 'POST',
+        'auth_type': 'header',
+        'auth_header': 'X-API-Key',
+        'input_keys': ['first_name', 'last_name', 'domain'],
+    },
+    # Lusha integrations
+    'lusha.find_contact': {
+        'endpoint': 'https://api.lusha.com/person',
+        'method': 'POST',
+        'auth_type': 'header',
+        'auth_header': 'api_key',
+        'input_keys': ['first_name', 'last_name', 'company'],
+    },
+    'lusha.enrich_company': {
+        'endpoint': 'https://api.lusha.com/company',
+        'method': 'POST',
+        'auth_type': 'header',
+        'auth_header': 'api_key',
+        'input_keys': ['domain'],
+    },
     # ReverseContact integrations
     'reversecontact.reverse_email_lookup': {
         'endpoint': 'https://api.reversecontact.com/enrichment',
@@ -597,6 +717,30 @@ class IntegrationService:
                 integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
         elif provider == 'dropcontact':
             return await self._execute_dropcontact(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'hunter':
+            return await self._execute_hunter(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'snov':
+            return await self._execute_snov(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'voilanorbert':
+            return await self._execute_voilanorbert(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'anymailfinder':
+            return await self._execute_anymailfinder(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'getprospect':
+            return await self._execute_getprospect(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'leadmagic':
+            return await self._execute_leadmagic(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'kaspr':
+            return await self._execute_kaspr(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'lusha':
+            return await self._execute_lusha(
                 integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
         elif provider == 'reversecontact':
             return await self._execute_reversecontact(
@@ -1285,6 +1429,185 @@ class IntegrationService:
             return result
         except httpx.TimeoutException: raise IntegrationError("Dropcontact timed out")
         except httpx.RequestError as e: raise IntegrationError(f"Dropcontact failed: {str(e)}")
+
+    async def _execute_hunter(self, integration_key, integration, inputs, api_key):
+        """Hunter: email finder, verifier, domain search. Auth via api_key query param."""
+        endpoint = integration['endpoint']
+        params = {'api_key': api_key}
+        if 'domain_search' in integration_key:
+            domain = inputs.get('domain', '').replace('https://', '').replace('http://', '').strip('/')
+            if not domain: raise IntegrationError("Hunter: domain is required")
+            params['domain'] = domain
+        elif 'verify' in integration_key:
+            email = inputs.get('email', '')
+            if not email: raise IntegrationError("Hunter: email is required")
+            params['email'] = email
+        else:
+            first_name = inputs.get('first_name', '')
+            last_name = inputs.get('last_name', '')
+            domain = inputs.get('domain', '').replace('https://', '').replace('http://', '').strip('/')
+            if not first_name or not last_name or not domain: raise IntegrationError("Hunter: first_name, last_name, and domain are required")
+            params.update({'first_name': first_name, 'last_name': last_name, 'domain': domain})
+        logger.info(f"Hunter call: GET {endpoint}")
+        try:
+            response = await self.client.get(endpoint, params=params)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Hunter")
+            if response.status_code in (401, 403): raise IntegrationError(f"Hunter auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Hunter error: {response.status_code}")
+            result = response.json()
+            return result.get('data', result)
+        except httpx.TimeoutException: raise IntegrationError("Hunter timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Hunter failed: {str(e)}")
+
+    async def _execute_snov(self, integration_key, integration, inputs, api_key):
+        """Snov.io: email finder, verifier, domain prospects."""
+        endpoint = integration['endpoint']
+        headers = {'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'}
+        if 'prospects' in integration_key or 'domain' in integration_key:
+            domain = inputs.get('domain', '').replace('https://', '').replace('http://', '').strip('/')
+            if not domain: raise IntegrationError("Snov.io: domain is required")
+            payload = {'domain': domain}
+        elif 'verify' in integration_key:
+            email = inputs.get('email', '')
+            if not email: raise IntegrationError("Snov.io: email is required")
+            payload = {'emails': [email]}
+        else:
+            first_name = inputs.get('first_name', '')
+            last_name = inputs.get('last_name', '')
+            domain = inputs.get('domain', '').replace('https://', '').replace('http://', '').strip('/')
+            if not first_name or not last_name or not domain: raise IntegrationError("Snov.io: first_name, last_name, and domain required")
+            payload = {'firstName': first_name, 'lastName': last_name, 'domain': domain}
+        logger.info(f"Snov.io call: POST {endpoint}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Snov.io")
+            if response.status_code in (401, 403): raise IntegrationError(f"Snov.io auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Snov.io error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Snov.io timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Snov.io failed: {str(e)}")
+
+    async def _execute_voilanorbert(self, integration_key, integration, inputs, api_key):
+        """VoilaNorbert: email finder with confidence scoring."""
+        endpoint = integration['endpoint']
+        headers = {'Authorization': f'Token token={api_key}', 'Content-Type': 'application/json'}
+        if 'verify' in integration_key:
+            email = inputs.get('email', '')
+            if not email: raise IntegrationError("VoilaNorbert: email is required")
+            payload = {'email': email}
+        else:
+            name = inputs.get('name', '')
+            domain = inputs.get('domain', '').replace('https://', '').replace('http://', '').strip('/')
+            if not name or not domain: raise IntegrationError("VoilaNorbert: name and domain required")
+            payload = {'name': name, 'domain': domain}
+        logger.info(f"VoilaNorbert call: POST {endpoint}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by VoilaNorbert")
+            if response.status_code in (401, 403): raise IntegrationError(f"VoilaNorbert auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"VoilaNorbert error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("VoilaNorbert timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"VoilaNorbert failed: {str(e)}")
+
+    async def _execute_anymailfinder(self, integration_key, integration, inputs, api_key):
+        """Anymail Finder: email finder (pay-per-result)."""
+        endpoint = integration['endpoint']
+        headers = {'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'}
+        full_name = inputs.get('full_name', '')
+        domain = inputs.get('domain', '').replace('https://', '').replace('http://', '').strip('/')
+        if not full_name or not domain: raise IntegrationError("Anymail Finder: full_name and domain required")
+        payload = {'full_name': full_name, 'domain': domain}
+        logger.info(f"Anymail Finder call: POST {endpoint} | {full_name} @ {domain}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Anymail Finder")
+            if response.status_code in (401, 403): raise IntegrationError(f"Anymail Finder auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Anymail Finder error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Anymail Finder timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Anymail Finder failed: {str(e)}")
+
+    async def _execute_getprospect(self, integration_key, integration, inputs, api_key):
+        """GetProspect: email finder via GET with apiKey header."""
+        endpoint = integration['endpoint']
+        headers = {'apiKey': api_key}
+        first_name = inputs.get('first_name', '')
+        last_name = inputs.get('last_name', '')
+        domain = inputs.get('domain', '').replace('https://', '').replace('http://', '').strip('/')
+        if not first_name or not last_name or not domain: raise IntegrationError("GetProspect: first_name, last_name, and domain required")
+        params = {'firstName': first_name, 'lastName': last_name, 'domain': domain}
+        logger.info(f"GetProspect call: GET {endpoint} | {first_name} {last_name} @ {domain}")
+        try:
+            response = await self.client.get(endpoint, headers=headers, params=params)
+            if response.status_code == 429: raise RateLimitError("Rate limited by GetProspect")
+            if response.status_code in (401, 403): raise IntegrationError(f"GetProspect auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"GetProspect error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("GetProspect timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"GetProspect failed: {str(e)}")
+
+    async def _execute_leadmagic(self, integration_key, integration, inputs, api_key):
+        """LeadMagic: waterfall email + phone enrichment."""
+        endpoint = integration['endpoint']
+        headers = {'X-API-Key': api_key, 'Content-Type': 'application/json'}
+        first_name = inputs.get('first_name', '')
+        last_name = inputs.get('last_name', '')
+        domain = inputs.get('domain', '').replace('https://', '').replace('http://', '').strip('/')
+        if not first_name or not last_name or not domain: raise IntegrationError("LeadMagic: first_name, last_name, and domain required")
+        payload = {'first_name': first_name, 'last_name': last_name, 'domain': domain}
+        logger.info(f"LeadMagic call: POST {endpoint} | {first_name} {last_name} @ {domain}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by LeadMagic")
+            if response.status_code in (401, 403): raise IntegrationError(f"LeadMagic auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"LeadMagic error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("LeadMagic timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"LeadMagic failed: {str(e)}")
+
+    async def _execute_kaspr(self, integration_key, integration, inputs, api_key):
+        """Kaspr: LinkedIn email + phone finder."""
+        endpoint = integration['endpoint']
+        headers = {'X-API-Key': api_key, 'Content-Type': 'application/json'}
+        first_name = inputs.get('first_name', '')
+        last_name = inputs.get('last_name', '')
+        domain = inputs.get('domain', '').replace('https://', '').replace('http://', '').strip('/')
+        if not first_name or not last_name or not domain: raise IntegrationError("Kaspr: first_name, last_name, and domain required")
+        payload = {'first_name': first_name, 'last_name': last_name, 'domain': domain}
+        logger.info(f"Kaspr call: POST {endpoint} | {first_name} {last_name} @ {domain}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Kaspr")
+            if response.status_code in (401, 403): raise IntegrationError(f"Kaspr auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Kaspr error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Kaspr timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Kaspr failed: {str(e)}")
+
+    async def _execute_lusha(self, integration_key, integration, inputs, api_key):
+        """Lusha: B2B contact data — email, phone, company enrichment."""
+        endpoint = integration['endpoint']
+        headers = {'api_key': api_key, 'Content-Type': 'application/json'}
+        if 'company' in integration_key:
+            domain = inputs.get('domain', '').replace('https://', '').replace('http://', '').strip('/')
+            if not domain: raise IntegrationError("Lusha: domain is required")
+            payload = {'domain': domain}
+        else:
+            first_name = inputs.get('first_name', '')
+            last_name = inputs.get('last_name', '')
+            company = inputs.get('company', '')
+            if not first_name or not last_name or not company: raise IntegrationError("Lusha: first_name, last_name, and company required")
+            payload = {'firstName': first_name, 'lastName': last_name, 'company': company}
+        logger.info(f"Lusha call: POST {endpoint}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Lusha")
+            if response.status_code in (401, 403): raise IntegrationError(f"Lusha auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Lusha error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Lusha timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Lusha failed: {str(e)}")
 
     async def _execute_reversecontact(
         self,
