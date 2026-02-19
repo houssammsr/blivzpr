@@ -366,6 +366,38 @@ export const PROVIDERS: Record<string, IntegrationProvider> = {
     authType: 'api_key',
     authLabel: 'API Key',
   },
+  instantly: {
+    key: 'instantly',
+    name: 'Instantly',
+    description: 'Cold email platform — add leads to campaigns and sequences via API',
+    website: 'https://instantly.ai',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
+  lemlist: {
+    key: 'lemlist',
+    name: 'Lemlist',
+    description: 'Cold outreach (email + LinkedIn) — push leads to sequences via API',
+    website: 'https://lemlist.com',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
+  woodpecker: {
+    key: 'woodpecker',
+    name: 'Woodpecker',
+    description: 'Cold email automation — add prospects and manage campaigns via API',
+    website: 'https://woodpecker.co',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
+  smartlead: {
+    key: 'smartlead',
+    name: 'SmartLead',
+    description: 'Cold email at scale with unlimited mailboxes — add leads to campaigns',
+    website: 'https://smartlead.ai',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
   reversecontact: {
     key: 'reversecontact',
     name: 'ReverseContact',
@@ -1857,6 +1889,102 @@ export const INTEGRATIONS: IntegrationDefinition[] = [
     endpoint: { method: 'POST', url: 'https://api.handwrytten.com/v1/orders', authHeader: 'Authorization' },
     rateLimit: { requestsPerSecond: 2 },
     creditCost: 1,
+  },
+
+  // ============================================================================
+  // Instantly Integrations
+  // ============================================================================
+
+  {
+    key: 'instantly.add_lead_to_campaign',
+    providerKey: 'instantly',
+    actionKey: 'add_lead_to_campaign',
+    name: 'Add Lead to Campaign',
+    description: 'Push a lead into an Instantly cold email campaign',
+    tags: ['outreach', 'cold email', 'instantly', 'campaign', 'lead'],
+    inputs: [
+      { key: 'campaign_id', label: 'Campaign ID', description: 'The Instantly campaign ID to add the lead to', required: true, type: 'string', placeholder: 'e.g., abc123' },
+      { key: 'email', label: 'Lead Email', description: 'Email address of the lead', required: true, type: 'email', placeholder: 'e.g., john@acme.com' },
+      { key: 'first_name', label: 'First Name', description: 'Lead\'s first name', required: false, type: 'string', placeholder: 'e.g., John' },
+      { key: 'last_name', label: 'Last Name', description: 'Lead\'s last name', required: false, type: 'string', placeholder: 'e.g., Doe' },
+      { key: 'company_name', label: 'Company', description: 'Lead\'s company name', required: false, type: 'string', placeholder: 'e.g., Acme Inc' },
+    ],
+    output: { primaryField: 'status', storeMode: 'full_object' },
+    endpoint: { method: 'POST', url: 'https://api.instantly.ai/api/v1/lead/add', authHeader: 'api_key' },
+    rateLimit: { requestsPerSecond: 5 },
+    creditCost: 0,
+  },
+
+  // ============================================================================
+  // Lemlist Integrations
+  // ============================================================================
+
+  {
+    key: 'lemlist.add_lead_to_campaign',
+    providerKey: 'lemlist',
+    actionKey: 'add_lead_to_campaign',
+    name: 'Add Lead to Campaign',
+    description: 'Push a lead into a Lemlist outreach sequence',
+    tags: ['outreach', 'cold email', 'lemlist', 'campaign', 'lead', 'sequence'],
+    inputs: [
+      { key: 'campaign_id', label: 'Campaign ID', description: 'The Lemlist campaign ID', required: true, type: 'string', placeholder: 'e.g., cam_abc123' },
+      { key: 'email', label: 'Lead Email', description: 'Email address of the lead', required: true, type: 'email', placeholder: 'e.g., john@acme.com' },
+      { key: 'first_name', label: 'First Name', description: 'Lead\'s first name', required: false, type: 'string', placeholder: 'e.g., John' },
+      { key: 'last_name', label: 'Last Name', description: 'Lead\'s last name', required: false, type: 'string', placeholder: 'e.g., Doe' },
+      { key: 'company_name', label: 'Company', description: 'Lead\'s company', required: false, type: 'string', placeholder: 'e.g., Acme Inc' },
+    ],
+    output: { primaryField: 'campaignId', storeMode: 'full_object' },
+    endpoint: { method: 'POST', url: 'https://api.lemlist.com/api/campaigns/', authHeader: 'Authorization' },
+    rateLimit: { requestsPerSecond: 3 },
+    creditCost: 0,
+  },
+
+  // ============================================================================
+  // Woodpecker Integrations
+  // ============================================================================
+
+  {
+    key: 'woodpecker.add_lead_to_campaign',
+    providerKey: 'woodpecker',
+    actionKey: 'add_lead_to_campaign',
+    name: 'Add Lead to Campaign',
+    description: 'Add a prospect to a Woodpecker cold email campaign',
+    tags: ['outreach', 'cold email', 'woodpecker', 'campaign', 'prospect'],
+    inputs: [
+      { key: 'campaign_id', label: 'Campaign ID', description: 'The Woodpecker campaign ID', required: true, type: 'string', placeholder: 'e.g., 12345' },
+      { key: 'email', label: 'Prospect Email', description: 'Email of the prospect', required: true, type: 'email', placeholder: 'e.g., john@acme.com' },
+      { key: 'first_name', label: 'First Name', description: 'Prospect\'s first name', required: false, type: 'string', placeholder: 'e.g., John' },
+      { key: 'last_name', label: 'Last Name', description: 'Prospect\'s last name', required: false, type: 'string', placeholder: 'e.g., Doe' },
+      { key: 'company', label: 'Company', description: 'Prospect\'s company', required: false, type: 'string', placeholder: 'e.g., Acme Inc' },
+    ],
+    output: { primaryField: 'status', storeMode: 'full_object' },
+    endpoint: { method: 'POST', url: 'https://api.woodpecker.co/rest/v1/add_prospects_campaign', authHeader: 'Authorization' },
+    rateLimit: { requestsPerSecond: 3 },
+    creditCost: 0,
+  },
+
+  // ============================================================================
+  // SmartLead Integrations
+  // ============================================================================
+
+  {
+    key: 'smartlead.add_lead_to_campaign',
+    providerKey: 'smartlead',
+    actionKey: 'add_lead_to_campaign',
+    name: 'Add Lead to Campaign',
+    description: 'Push a lead into a SmartLead cold email campaign',
+    tags: ['outreach', 'cold email', 'smartlead', 'campaign', 'lead'],
+    inputs: [
+      { key: 'campaign_id', label: 'Campaign ID', description: 'The SmartLead campaign ID', required: true, type: 'string', placeholder: 'e.g., 12345' },
+      { key: 'email', label: 'Lead Email', description: 'Email address of the lead', required: true, type: 'email', placeholder: 'e.g., john@acme.com' },
+      { key: 'first_name', label: 'First Name', description: 'Lead\'s first name', required: false, type: 'string', placeholder: 'e.g., John' },
+      { key: 'last_name', label: 'Last Name', description: 'Lead\'s last name', required: false, type: 'string', placeholder: 'e.g., Doe' },
+      { key: 'company_name', label: 'Company', description: 'Lead\'s company', required: false, type: 'string', placeholder: 'e.g., Acme Inc' },
+    ],
+    output: { primaryField: 'status', storeMode: 'full_object' },
+    endpoint: { method: 'POST', url: 'https://server.smartlead.ai/api/v1/campaigns/', authHeader: 'api_key' },
+    rateLimit: { requestsPerSecond: 5 },
+    creditCost: 0,
   },
 
   // ============================================================================

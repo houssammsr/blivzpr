@@ -472,6 +472,36 @@ INTEGRATIONS = {
         'auth_header': 'Authorization',
         'input_keys': ['recipient_name', 'recipient_address', 'message', 'card_id'],
     },
+    # Instantly integrations
+    'instantly.add_lead_to_campaign': {
+        'endpoint': 'https://api.instantly.ai/api/v1/lead/add',
+        'method': 'POST',
+        'auth_type': 'query_param',
+        'auth_param': 'api_key',
+        'input_keys': ['campaign_id', 'email', 'first_name', 'last_name', 'company_name'],
+    },
+    # Lemlist integrations
+    'lemlist.add_lead_to_campaign': {
+        'endpoint': 'https://api.lemlist.com/api/campaigns/',
+        'method': 'POST',
+        'auth_type': 'basic',
+        'input_keys': ['campaign_id', 'email', 'first_name', 'last_name', 'company_name'],
+    },
+    # Woodpecker integrations
+    'woodpecker.add_lead_to_campaign': {
+        'endpoint': 'https://api.woodpecker.co/rest/v1/add_prospects_campaign',
+        'method': 'POST',
+        'auth_type': 'basic',
+        'input_keys': ['campaign_id', 'email', 'first_name', 'last_name', 'company'],
+    },
+    # SmartLead integrations
+    'smartlead.add_lead_to_campaign': {
+        'endpoint': 'https://server.smartlead.ai/api/v1/campaigns/',
+        'method': 'POST',
+        'auth_type': 'query_param',
+        'auth_param': 'api_key',
+        'input_keys': ['campaign_id', 'email', 'first_name', 'last_name', 'company_name'],
+    },
     # ReverseContact integrations
     'reversecontact.reverse_email_lookup': {
         'endpoint': 'https://api.reversecontact.com/enrichment',
@@ -864,6 +894,18 @@ class IntegrationService:
                 integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
         elif provider == 'handwrytten':
             return await self._execute_handwrytten(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'instantly':
+            return await self._execute_instantly(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'lemlist':
+            return await self._execute_lemlist(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'woodpecker':
+            return await self._execute_woodpecker(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'smartlead':
+            return await self._execute_smartlead(
                 integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
         elif provider == 'reversecontact':
             return await self._execute_reversecontact(
@@ -1893,6 +1935,97 @@ class IntegrationService:
             return response.json()
         except httpx.TimeoutException: raise IntegrationError("Handwrytten timed out")
         except httpx.RequestError as e: raise IntegrationError(f"Handwrytten failed: {str(e)}")
+
+    async def _execute_instantly(self, integration_key, integration, inputs, api_key):
+        """Instantly: add leads to cold email campaigns."""
+        endpoint = integration['endpoint']
+        campaign_id = inputs.get('campaign_id', '')
+        email = inputs.get('email', '')
+        if not campaign_id or not email: raise IntegrationError("Instantly: campaign_id and email required")
+        payload = {
+            'api_key': api_key,
+            'campaign_id': campaign_id,
+            'email': email,
+            'first_name': inputs.get('first_name', ''),
+            'last_name': inputs.get('last_name', ''),
+            'company_name': inputs.get('company_name', ''),
+        }
+        logger.info(f"Instantly call: POST {endpoint} | {email} -> campaign {campaign_id}")
+        try:
+            response = await self.client.post(endpoint, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Instantly")
+            if response.status_code in (401, 403): raise IntegrationError(f"Instantly auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Instantly error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Instantly timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Instantly failed: {str(e)}")
+
+    async def _execute_lemlist(self, integration_key, integration, inputs, api_key):
+        """Lemlist: add leads to outreach sequences."""
+        import base64
+        campaign_id = inputs.get('campaign_id', '')
+        email = inputs.get('email', '')
+        if not campaign_id or not email: raise IntegrationError("Lemlist: campaign_id and email required")
+        endpoint = f"https://api.lemlist.com/api/campaigns/{campaign_id}/leads/{email}"
+        auth_str = base64.b64encode(f":{api_key}".encode()).decode()
+        headers = {'Authorization': f'Basic {auth_str}', 'Content-Type': 'application/json'}
+        payload = {
+            'firstName': inputs.get('first_name', ''),
+            'lastName': inputs.get('last_name', ''),
+            'companyName': inputs.get('company_name', ''),
+        }
+        logger.info(f"Lemlist call: POST {endpoint}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Lemlist")
+            if response.status_code in (401, 403): raise IntegrationError(f"Lemlist auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Lemlist error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Lemlist timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Lemlist failed: {str(e)}")
+
+    async def _execute_woodpecker(self, integration_key, integration, inputs, api_key):
+        """Woodpecker: add prospects to cold email campaigns."""
+        import base64
+        endpoint = integration['endpoint']
+        campaign_id = inputs.get('campaign_id', '')
+        email = inputs.get('email', '')
+        if not campaign_id or not email: raise IntegrationError("Woodpecker: campaign_id and email required")
+        auth_str = base64.b64encode(f"{api_key}:".encode()).decode()
+        headers = {'Authorization': f'Basic {auth_str}', 'Content-Type': 'application/json'}
+        payload = {
+            'campaign': {'campaign_id': int(campaign_id)},
+            'prospects': [{'email': email, 'first_name': inputs.get('first_name', ''), 'last_name': inputs.get('last_name', ''), 'company': inputs.get('company', '')}],
+        }
+        logger.info(f"Woodpecker call: POST {endpoint} | {email} -> campaign {campaign_id}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Woodpecker")
+            if response.status_code in (401, 403): raise IntegrationError(f"Woodpecker auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Woodpecker error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Woodpecker timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Woodpecker failed: {str(e)}")
+
+    async def _execute_smartlead(self, integration_key, integration, inputs, api_key):
+        """SmartLead: add leads to cold email campaigns."""
+        campaign_id = inputs.get('campaign_id', '')
+        email = inputs.get('email', '')
+        if not campaign_id or not email: raise IntegrationError("SmartLead: campaign_id and email required")
+        endpoint = f"https://server.smartlead.ai/api/v1/campaigns/{campaign_id}/leads"
+        params = {'api_key': api_key}
+        payload = {
+            'lead_list': [{'email': email, 'first_name': inputs.get('first_name', ''), 'last_name': inputs.get('last_name', ''), 'company_name': inputs.get('company_name', '')}],
+        }
+        logger.info(f"SmartLead call: POST {endpoint} | {email} -> campaign {campaign_id}")
+        try:
+            response = await self.client.post(endpoint, params=params, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by SmartLead")
+            if response.status_code in (401, 403): raise IntegrationError(f"SmartLead auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"SmartLead error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("SmartLead timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"SmartLead failed: {str(e)}")
 
     async def _execute_reversecontact(
         self,
