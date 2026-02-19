@@ -102,6 +102,14 @@ export const PROVIDERS: Record<string, IntegrationProvider> = {
     authType: 'api_key',
     authLabel: 'API Token',
   },
+  wappalyzer: {
+    key: 'wappalyzer',
+    name: 'Wappalyzer',
+    description: 'Technology detection and website profiling — identify the tech stack behind any website',
+    website: 'https://www.wappalyzer.com',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
   piloterr: {
     key: 'piloterr',
     name: 'Piloterr',
@@ -697,6 +705,43 @@ export const INTEGRATIONS: IntegrationDefinition[] = [
       authHeader: 'oauth',
     },
     dynamicInputs: true, // Placeholders are extracted from template at runtime
+  },
+
+  // ============================================================================
+  // Wappalyzer Integrations
+  // ============================================================================
+
+  // Wappalyzer - Technology Lookup
+  {
+    key: 'wappalyzer.lookup',
+    providerKey: 'wappalyzer',
+    actionKey: 'lookup',
+    name: 'Technology Lookup',
+    description: 'Detect the technology stack of any website — CMS, analytics, frameworks, hosting, CDN, payment processors, and more',
+    tags: ['technology', 'tech stack', 'technographics', 'wappalyzer', 'CMS', 'framework', 'analytics', 'website profiling', 'enrichment'],
+    inputs: [
+      {
+        key: 'url',
+        label: 'Website URL',
+        description: 'The website URL to analyze (e.g., https://example.com)',
+        required: true,
+        type: 'url',
+        placeholder: 'e.g., https://stripe.com',
+      },
+    ],
+    output: {
+      primaryField: 'technologies',
+      storeMode: 'full_object',
+    },
+    endpoint: {
+      method: 'GET',
+      url: 'https://api.wappalyzer.com/v2/lookup/',
+      authHeader: 'x-api-key',
+    },
+    rateLimit: {
+      requestsPerSecond: 10,
+    },
+    creditCost: 1,
   },
 
   // ============================================================================
