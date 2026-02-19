@@ -116,6 +116,14 @@ INTEGRATIONS = {
         'auth_prefix': 'Bearer ',
         'input_keys': ['domain'],
     },
+    # Hyperise integrations
+    'hyperise.create_personalized_image': {
+        'endpoint': 'https://app.hyperise.io/api/v1/image/render',
+        'method': 'POST',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['first_name', 'last_name', 'company_name', 'job_title', 'website'],
+    },
     # Numverify integrations
     'numverify.validate_phone': {
         'endpoint': 'https://api.apilayer.com/number_verification/validate',
@@ -320,6 +328,13 @@ class IntegrationService:
             )
         elif provider == 'companyenrich':
             return await self._execute_companyenrich(
+                integration_key=integration_key,
+                integration=integration,
+                inputs=resolved_inputs,
+                api_key=api_key
+            )
+        elif provider == 'hyperise':
+            return await self._execute_hyperise(
                 integration_key=integration_key,
                 integration=integration,
                 inputs=resolved_inputs,
@@ -666,6 +681,82 @@ class IntegrationService:
             raise IntegrationError("CompanyEnrich API request timed out")
         except httpx.RequestError as e:
             raise IntegrationError(f"CompanyEnrich API request failed: {str(e)}")
+
+    async def _execute_hyperise(
+        self,
+        integration_key: str,
+        integration: Dict[str, Any],
+        inputs: Dict[str, str],
+        api_key: str
+    ) -> Dict[str, Any]:
+        """
+        Execute a Hyperise API request.
+        Hyperise uses Bearer token authentication.
+        Generates a personalized image with prospect data embedded in a template.
+        """
+        endpoint = integration['endpoint']
+
+        headers = {
+            'Authorization': f'Bearer {api_key}',
+            'Content-Type': 'application/json',
+        }
+
+        first_name = inputs.get('first_name', '')
+        if not first_name:
+            raise IntegrationError("Hyperise: first_name is required")
+
+        # Build personalisation payload
+        personalisation = {
+            'first_name': first_name,
+        }
+
+        # Add optional fields
+        for key in ['last_name', 'company_name', 'job_title', 'website']:
+            value = inputs.get(key, '')
+            if value:
+                personalisation[key] = value
+
+        payload = {
+            'personalisation': personalisation,
+        }
+
+        logger.info(f"Hyperise API call: POST {endpoint}")
+        logger.info(f"Personalisation fields: {list(personalisation.keys())}")
+
+        try:
+            response = await self.client.post(
+                endpoint,
+                headers=headers,
+                json=payload
+            )
+
+            # Check for rate limiting
+            if response.status_code == 429:
+                retry_after = response.headers.get('Retry-After', '60')
+                raise RateLimitError(f"Rate limited by Hyperise. Retry after {retry_after}s")
+
+            # Check for auth errors
+            if response.status_code in (401, 403):
+                logger.error(f"Hyperise auth error: {response.status_code}")
+                raise IntegrationError(f"Hyperise authentication failed ({response.status_code}). Check your API token.")
+
+            # Check for other errors
+            if response.status_code >= 400:
+                error_text = response.text[:500]
+                logger.error(f"Hyperise API error: {response.status_code} - {error_text}")
+                raise IntegrationError(f"Hyperise API error: {response.status_code}")
+
+            # Parse response
+            result = response.json()
+
+            logger.info(f"Hyperise image generated: {result.get('image_url', 'N/A')[:60]}")
+
+            return result
+
+        except httpx.TimeoutException:
+            raise IntegrationError("Hyperise API request timed out")
+        except httpx.RequestError as e:
+            raise IntegrationError(f"Hyperise API request failed: {str(e)}")
 
     async def _execute_numverify(
         self,

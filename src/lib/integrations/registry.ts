@@ -102,6 +102,14 @@ export const PROVIDERS: Record<string, IntegrationProvider> = {
     authType: 'api_key',
     authLabel: 'API Token',
   },
+  hyperise: {
+    key: 'hyperise',
+    name: 'Hyperise',
+    description: 'Personalized image and GIF generation for outreach — add prospect name, company, and logo to images at scale',
+    website: 'https://hyperise.com',
+    authType: 'api_key',
+    authLabel: 'API Token',
+  },
   numverify: {
     key: 'numverify',
     name: 'Numverify',
@@ -713,6 +721,75 @@ export const INTEGRATIONS: IntegrationDefinition[] = [
       authHeader: 'oauth',
     },
     dynamicInputs: true, // Placeholders are extracted from template at runtime
+  },
+
+  // ============================================================================
+  // Hyperise Integrations
+  // ============================================================================
+
+  // Hyperise - Create Personalized Image
+  {
+    key: 'hyperise.create_personalized_image',
+    providerKey: 'hyperise',
+    actionKey: 'create_personalized_image',
+    name: 'Create Personalized Image',
+    description: 'Generate a personalized outreach image with the prospect\'s name, company, job title, and logo embedded into your template',
+    tags: ['personalization', 'image', 'outreach', 'hyperise', 'personalized image', 'GIF', 'sales', 'cold email', 'ABM'],
+    inputs: [
+      {
+        key: 'first_name',
+        label: 'First Name',
+        description: 'Prospect\'s first name to personalize the image',
+        required: true,
+        type: 'string',
+        placeholder: 'e.g., John',
+      },
+      {
+        key: 'last_name',
+        label: 'Last Name',
+        description: 'Prospect\'s last name',
+        required: false,
+        type: 'string',
+        placeholder: 'e.g., Doe',
+      },
+      {
+        key: 'company_name',
+        label: 'Company Name',
+        description: 'Prospect\'s company name',
+        required: false,
+        type: 'string',
+        placeholder: 'e.g., Acme Corp',
+      },
+      {
+        key: 'job_title',
+        label: 'Job Title',
+        description: 'Prospect\'s job title',
+        required: false,
+        type: 'string',
+        placeholder: 'e.g., VP of Sales',
+      },
+      {
+        key: 'website',
+        label: 'Website',
+        description: 'Prospect\'s company website (used to auto-fetch logo)',
+        required: false,
+        type: 'url',
+        placeholder: 'e.g., https://acme.com',
+      },
+    ],
+    output: {
+      primaryField: 'image_url',
+      storeMode: 'full_object',
+    },
+    endpoint: {
+      method: 'POST',
+      url: 'https://app.hyperise.io/api/v1/image/render',
+      authHeader: 'Authorization',
+    },
+    rateLimit: {
+      requestsPerSecond: 5,
+    },
+    creditCost: 1,
   },
 
   // ============================================================================
