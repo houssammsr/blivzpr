@@ -478,6 +478,30 @@ export const PROVIDERS: Record<string, IntegrationProvider> = {
     authType: 'api_key',
     authLabel: 'API Key',
   },
+  tye: {
+    key: 'tye',
+    name: 'Tye',
+    description: 'Data quality + duplicate detection for CRM data — find and merge duplicates',
+    website: 'https://tye.io',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
+  neverbounce: {
+    key: 'neverbounce',
+    name: 'NeverBounce',
+    description: 'Bulk email verification + list cleaning — 99.9% accuracy guarantee',
+    website: 'https://neverbounce.com',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
+  briteverify: {
+    key: 'briteverify',
+    name: 'BriteVerify',
+    description: 'Real-time email, phone, and address verification',
+    website: 'https://briteverify.com',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
   reversecontact: {
     key: 'reversecontact',
     name: 'ReverseContact',
@@ -2311,6 +2335,64 @@ export const INTEGRATIONS: IntegrationDefinition[] = [
     endpoint: { method: 'POST', url: 'https://api.alyce.com/v1/gifts', authHeader: 'Authorization' },
     rateLimit: { requestsPerSecond: 2 },
     creditCost: 0,
+  },
+
+  // ============================================================================
+  // Tye Integrations
+  // ============================================================================
+
+  {
+    key: 'tye.detect_duplicates',
+    providerKey: 'tye',
+    actionKey: 'detect_duplicates',
+    name: 'Detect Duplicates',
+    description: 'Find duplicate records in your CRM data — identify and merge duplicates',
+    tags: ['duplicates', 'tye', 'data quality', 'CRM', 'dedup', 'cleaning'],
+    inputs: [
+      { key: 'email', label: 'Email', description: 'Email to check for duplicates', required: false, type: 'email', placeholder: 'e.g., john@acme.com' },
+      { key: 'name', label: 'Full Name', description: 'Name to match against', required: false, type: 'string', placeholder: 'e.g., John Doe' },
+      { key: 'company', label: 'Company', description: 'Company name', required: false, type: 'string', placeholder: 'e.g., Acme Inc' },
+    ],
+    output: { primaryField: 'duplicates', storeMode: 'full_object' },
+    endpoint: { method: 'POST', url: 'https://api.tye.io/v1/duplicates', authHeader: 'Authorization' },
+    rateLimit: { requestsPerSecond: 5 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // NeverBounce Integrations
+  // ============================================================================
+
+  {
+    key: 'neverbounce.bulk_verify_email',
+    providerKey: 'neverbounce',
+    actionKey: 'bulk_verify_email',
+    name: 'Verify Email',
+    description: 'Verify an email address with 99.9% accuracy — valid, invalid, disposable, catch-all',
+    tags: ['email verification', 'neverbounce', 'validation', 'bulk', 'accuracy'],
+    inputs: [{ key: 'email', label: 'Email Address', description: 'The email to verify', required: true, type: 'email', placeholder: 'e.g., john@acme.com' }],
+    output: { primaryField: 'result', storeMode: 'full_object' },
+    endpoint: { method: 'GET', url: 'https://api.neverbounce.com/v4/single/check', authHeader: 'key' },
+    rateLimit: { requestsPerSecond: 10 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // BriteVerify Integrations
+  // ============================================================================
+
+  {
+    key: 'briteverify.verify_email',
+    providerKey: 'briteverify',
+    actionKey: 'verify_email',
+    name: 'Verify Email',
+    description: 'Real-time email verification — valid, invalid, accept-all, unknown',
+    tags: ['email verification', 'briteverify', 'validation', 'real-time'],
+    inputs: [{ key: 'email', label: 'Email Address', description: 'The email to verify', required: true, type: 'email', placeholder: 'e.g., john@acme.com' }],
+    output: { primaryField: 'status', storeMode: 'full_object' },
+    endpoint: { method: 'GET', url: 'https://bpi.briteverify.com/api/public/v1/fullverify', authHeader: 'ApiKey' },
+    rateLimit: { requestsPerSecond: 10 },
+    creditCost: 1,
   },
 
   // ============================================================================

@@ -606,6 +606,30 @@ INTEGRATIONS = {
         'auth_header': 'Authorization',
         'input_keys': ['recipient_email', 'recipient_name', 'gift_id', 'message'],
     },
+    # Tye integrations
+    'tye.detect_duplicates': {
+        'endpoint': 'https://api.tye.io/v1/duplicates',
+        'method': 'POST',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['email', 'name', 'company'],
+    },
+    # NeverBounce integrations
+    'neverbounce.bulk_verify_email': {
+        'endpoint': 'https://api.neverbounce.com/v4/single/check',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'key',
+        'input_keys': ['email'],
+    },
+    # BriteVerify integrations
+    'briteverify.verify_email': {
+        'endpoint': 'https://bpi.briteverify.com/api/public/v1/fullverify',
+        'method': 'GET',
+        'auth_type': 'header',
+        'auth_header': 'ApiKey',
+        'input_keys': ['email'],
+    },
     # ReverseContact integrations
     'reversecontact.reverse_email_lookup': {
         'endpoint': 'https://api.reversecontact.com/enrichment',
@@ -1040,6 +1064,15 @@ class IntegrationService:
                 integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
         elif provider == 'alyce':
             return await self._execute_alyce(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'tye':
+            return await self._execute_tye(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'neverbounce':
+            return await self._execute_neverbounce(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'briteverify':
+            return await self._execute_briteverify(
                 integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
         elif provider == 'reversecontact':
             return await self._execute_reversecontact(
@@ -2367,6 +2400,58 @@ class IntegrationService:
             return response.json()
         except httpx.TimeoutException: raise IntegrationError("Alyce timed out")
         except httpx.RequestError as e: raise IntegrationError(f"Alyce failed: {str(e)}")
+
+    async def _execute_tye(self, integration_key, integration, inputs, api_key):
+        """Tye: CRM duplicate detection and data quality."""
+        endpoint = integration['endpoint']
+        headers = {'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'}
+        payload = {}
+        if inputs.get('email'): payload['email'] = inputs['email']
+        if inputs.get('name'): payload['name'] = inputs['name']
+        if inputs.get('company'): payload['company'] = inputs['company']
+        if not payload: raise IntegrationError("Tye: at least one of email, name, or company required")
+        logger.info(f"Tye call: POST {endpoint}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Tye")
+            if response.status_code in (401, 403): raise IntegrationError(f"Tye auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Tye error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Tye timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Tye failed: {str(e)}")
+
+    async def _execute_neverbounce(self, integration_key, integration, inputs, api_key):
+        """NeverBounce: email verification. Auth via key query param."""
+        endpoint = integration['endpoint']
+        email = inputs.get('email', '')
+        if not email: raise IntegrationError("NeverBounce: email is required")
+        params = {'key': api_key, 'email': email}
+        logger.info(f"NeverBounce call: GET {endpoint} | email={email}")
+        try:
+            response = await self.client.get(endpoint, params=params)
+            if response.status_code == 429: raise RateLimitError("Rate limited by NeverBounce")
+            if response.status_code in (401, 403): raise IntegrationError(f"NeverBounce auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"NeverBounce error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("NeverBounce timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"NeverBounce failed: {str(e)}")
+
+    async def _execute_briteverify(self, integration_key, integration, inputs, api_key):
+        """BriteVerify: real-time email verification."""
+        endpoint = integration['endpoint']
+        headers = {'ApiKey': api_key}
+        email = inputs.get('email', '')
+        if not email: raise IntegrationError("BriteVerify: email is required")
+        params = {'email': email}
+        logger.info(f"BriteVerify call: GET {endpoint} | email={email}")
+        try:
+            response = await self.client.get(endpoint, headers=headers, params=params)
+            if response.status_code == 429: raise RateLimitError("Rate limited by BriteVerify")
+            if response.status_code in (401, 403): raise IntegrationError(f"BriteVerify auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"BriteVerify error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("BriteVerify timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"BriteVerify failed: {str(e)}")
 
     async def _execute_reversecontact(
         self,
