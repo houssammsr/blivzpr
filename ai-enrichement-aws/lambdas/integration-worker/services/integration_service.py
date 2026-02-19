@@ -729,6 +729,29 @@ INTEGRATIONS = {
         'auth_param': 'app_id',
         'input_keys': ['base', 'symbols'],
     },
+    # ScreenshotOne integrations
+    'screenshotone.capture_screenshot': {
+        'endpoint': 'https://api.screenshotone.com/take',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'access_key',
+        'input_keys': ['url', 'full_page', 'format'],
+    },
+    # Urlbox integrations
+    'urlbox.capture_screenshot': {
+        'endpoint': 'https://api.urlbox.io/v1/',
+        'method': 'GET',
+        'auth_type': 'url_path',
+        'input_keys': ['url', 'width', 'height', 'format'],
+    },
+    # Screenshotlayer integrations
+    'screenshotlayer.capture_screenshot': {
+        'endpoint': 'https://api.screenshotlayer.com/api/capture',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'access_key',
+        'input_keys': ['url', 'viewport', 'format'],
+    },
     # ReverseContact integrations
     'reversecontact.reverse_email_lookup': {
         'endpoint': 'https://api.reversecontact.com/enrichment',
@@ -1202,6 +1225,15 @@ class IntegrationService:
                 integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
         elif provider == 'openexchangerates':
             return await self._execute_openexchangerates(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'screenshotone':
+            return await self._execute_screenshotone(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'urlbox':
+            return await self._execute_urlbox(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'screenshotlayer':
+            return await self._execute_screenshotlayer(
                 integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
         elif provider == 'reversecontact':
             return await self._execute_reversecontact(
@@ -2765,6 +2797,67 @@ class IntegrationService:
             return response.json()
         except httpx.TimeoutException: raise IntegrationError("Open Exchange Rates timed out")
         except httpx.RequestError as e: raise IntegrationError(f"Open Exchange Rates failed: {str(e)}")
+
+    async def _execute_screenshotone(self, integration_key, integration, inputs, api_key):
+        """ScreenshotOne: website screenshot API. Auth via access_key query param."""
+        endpoint = integration['endpoint']
+        url = inputs.get('url', '')
+        if not url: raise IntegrationError("ScreenshotOne: url is required")
+        params = {'access_key': api_key, 'url': url, 'response_type': 'json'}
+        if inputs.get('full_page'): params['full_page'] = inputs['full_page']
+        if inputs.get('format'): params['format'] = inputs['format']
+        logger.info(f"ScreenshotOne call: GET {endpoint} | url={url}")
+        try:
+            response = await self.client.get(endpoint, params=params, timeout=30.0)
+            if response.status_code == 429: raise RateLimitError("Rate limited by ScreenshotOne")
+            if response.status_code in (401, 403): raise IntegrationError(f"ScreenshotOne auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"ScreenshotOne error: {response.status_code}")
+            content_type = response.headers.get('content-type', '')
+            if 'json' in content_type: return response.json()
+            return {'screenshot_url': str(response.url), 'status': 'captured'}
+        except httpx.TimeoutException: raise IntegrationError("ScreenshotOne timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"ScreenshotOne failed: {str(e)}")
+
+    async def _execute_urlbox(self, integration_key, integration, inputs, api_key):
+        """Urlbox: pixel-perfect website screenshots. API key is part of URL."""
+        url = inputs.get('url', '')
+        if not url: raise IntegrationError("Urlbox: url is required")
+        import urllib.parse
+        encoded_url = urllib.parse.quote(url, safe='')
+        endpoint = f"https://api.urlbox.io/v1/{api_key}/png?url={encoded_url}"
+        params = {}
+        if inputs.get('width'): params['width'] = inputs['width']
+        if inputs.get('height'): params['height'] = inputs['height']
+        if inputs.get('format'): endpoint = endpoint.replace('/png?', f"/{inputs['format']}?")
+        logger.info(f"Urlbox call: GET screenshot for {url}")
+        try:
+            response = await self.client.get(endpoint, params=params, timeout=30.0)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Urlbox")
+            if response.status_code in (401, 403): raise IntegrationError(f"Urlbox auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Urlbox error: {response.status_code}")
+            return {'renderUrl': str(response.url), 'status': 'captured', 'url': url}
+        except httpx.TimeoutException: raise IntegrationError("Urlbox timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Urlbox failed: {str(e)}")
+
+    async def _execute_screenshotlayer(self, integration_key, integration, inputs, api_key):
+        """Screenshotlayer: simple website screenshot. Auth via access_key query param."""
+        endpoint = integration['endpoint']
+        url = inputs.get('url', '')
+        if not url: raise IntegrationError("Screenshotlayer: url is required")
+        params = {'access_key': api_key, 'url': url}
+        if inputs.get('viewport'): params['viewport'] = inputs['viewport']
+        if inputs.get('format'): params['format'] = inputs['format']
+        logger.info(f"Screenshotlayer call: GET {endpoint} | url={url}")
+        try:
+            response = await self.client.get(endpoint, params=params, timeout=30.0)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Screenshotlayer")
+            if response.status_code in (401, 403): raise IntegrationError(f"Screenshotlayer auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Screenshotlayer error: {response.status_code}")
+            content_type = response.headers.get('content-type', '')
+            if 'json' in content_type: return response.json()
+            return {'screenshot_url': str(response.url), 'status': 'captured', 'url': url}
+        except httpx.TimeoutException: raise IntegrationError("Screenshotlayer timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Screenshotlayer failed: {str(e)}")
 
     async def _execute_reversecontact(
         self,

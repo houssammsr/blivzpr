@@ -582,6 +582,30 @@ export const PROVIDERS: Record<string, IntegrationProvider> = {
     authType: 'api_key',
     authLabel: 'App ID',
   },
+  screenshotone: {
+    key: 'screenshotone',
+    name: 'ScreenshotOne',
+    description: 'Website screenshot API — full page, element capture, and PDF generation',
+    website: 'https://screenshotone.com',
+    authType: 'api_key',
+    authLabel: 'Access Key',
+  },
+  urlbox: {
+    key: 'urlbox',
+    name: 'Urlbox',
+    description: 'Website screenshot and rendering API — pixel-perfect screenshots at scale',
+    website: 'https://urlbox.io',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
+  screenshotlayer: {
+    key: 'screenshotlayer',
+    name: 'Screenshotlayer',
+    description: 'Simple screenshot API — capture any website as an image',
+    website: 'https://screenshotlayer.com',
+    authType: 'api_key',
+    authLabel: 'Access Key',
+  },
   reversecontact: {
     key: 'reversecontact',
     name: 'ReverseContact',
@@ -2725,6 +2749,73 @@ export const INTEGRATIONS: IntegrationDefinition[] = [
     endpoint: { method: 'GET', url: 'https://openexchangerates.org/api/latest.json', authHeader: 'app_id' },
     rateLimit: { requestsPerSecond: 5 },
     creditCost: 0,
+  },
+
+  // ============================================================================
+  // ScreenshotOne Integrations
+  // ============================================================================
+
+  {
+    key: 'screenshotone.capture_screenshot',
+    providerKey: 'screenshotone',
+    actionKey: 'capture_screenshot',
+    name: 'Capture Screenshot',
+    description: 'Take a screenshot of any website — full page, viewport, or specific element',
+    tags: ['screenshot', 'screenshotone', 'website', 'capture', 'visual'],
+    inputs: [
+      { key: 'url', label: 'Website URL', description: 'The URL to capture', required: true, type: 'url', placeholder: 'e.g., https://stripe.com' },
+      { key: 'full_page', label: 'Full Page', description: 'Capture the full page (true/false)', required: false, type: 'string', placeholder: 'e.g., true' },
+      { key: 'format', label: 'Format', description: 'Output format (png, jpeg, webp, pdf)', required: false, type: 'string', placeholder: 'e.g., png' },
+    ],
+    output: { primaryField: 'screenshot_url', storeMode: 'full_object' },
+    endpoint: { method: 'GET', url: 'https://api.screenshotone.com/take', authHeader: 'access_key' },
+    rateLimit: { requestsPerSecond: 3 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // Urlbox Integrations
+  // ============================================================================
+
+  {
+    key: 'urlbox.capture_screenshot',
+    providerKey: 'urlbox',
+    actionKey: 'capture_screenshot',
+    name: 'Capture Screenshot',
+    description: 'Pixel-perfect website screenshot — responsive rendering at any viewport size',
+    tags: ['screenshot', 'urlbox', 'website', 'capture', 'rendering'],
+    inputs: [
+      { key: 'url', label: 'Website URL', description: 'The URL to capture', required: true, type: 'url', placeholder: 'e.g., https://stripe.com' },
+      { key: 'width', label: 'Width', description: 'Viewport width in pixels', required: false, type: 'number', placeholder: 'e.g., 1280' },
+      { key: 'height', label: 'Height', description: 'Viewport height in pixels', required: false, type: 'number', placeholder: 'e.g., 800' },
+      { key: 'format', label: 'Format', description: 'Output format (png, jpeg, webp, pdf)', required: false, type: 'string', placeholder: 'e.g., png' },
+    ],
+    output: { primaryField: 'renderUrl', storeMode: 'full_object' },
+    endpoint: { method: 'GET', url: 'https://api.urlbox.io/v1/', authHeader: '' },
+    rateLimit: { requestsPerSecond: 3 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // Screenshotlayer Integrations
+  // ============================================================================
+
+  {
+    key: 'screenshotlayer.capture_screenshot',
+    providerKey: 'screenshotlayer',
+    actionKey: 'capture_screenshot',
+    name: 'Capture Screenshot',
+    description: 'Simple website screenshot capture — quick and easy via API',
+    tags: ['screenshot', 'screenshotlayer', 'website', 'capture', 'simple'],
+    inputs: [
+      { key: 'url', label: 'Website URL', description: 'The URL to capture', required: true, type: 'url', placeholder: 'e.g., https://stripe.com' },
+      { key: 'viewport', label: 'Viewport', description: 'Viewport size (e.g., 1440x900)', required: false, type: 'string', placeholder: 'e.g., 1440x900' },
+      { key: 'format', label: 'Format', description: 'Output format (PNG, GIF, JPEG)', required: false, type: 'string', placeholder: 'e.g., PNG' },
+    ],
+    output: { primaryField: 'screenshot_url', storeMode: 'full_object' },
+    endpoint: { method: 'GET', url: 'https://api.screenshotlayer.com/api/capture', authHeader: 'access_key' },
+    rateLimit: { requestsPerSecond: 5 },
+    creditCost: 1,
   },
 
   // ============================================================================
