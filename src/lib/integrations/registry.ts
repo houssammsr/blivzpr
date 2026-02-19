@@ -102,6 +102,22 @@ export const PROVIDERS: Record<string, IntegrationProvider> = {
     authType: 'api_key',
     authLabel: 'API Token',
   },
+  humanlinker: {
+    key: 'humanlinker',
+    name: 'Humanlinker',
+    description: 'AI-powered personalized icebreakers and cold outreach messages for sales',
+    website: 'https://www.humanlinker.com',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
+  abstractapi: {
+    key: 'abstractapi',
+    name: 'Abstract API',
+    description: 'Suite of micro-APIs — email validation, IP geolocation, VAT validation, and more',
+    website: 'https://www.abstractapi.com',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
   hyperise: {
     key: 'hyperise',
     name: 'Hyperise',
@@ -721,6 +737,175 @@ export const INTEGRATIONS: IntegrationDefinition[] = [
       authHeader: 'oauth',
     },
     dynamicInputs: true, // Placeholders are extracted from template at runtime
+  },
+
+  // ============================================================================
+  // Humanlinker Integrations
+  // ============================================================================
+
+  // Humanlinker - Generate Icebreaker
+  {
+    key: 'humanlinker.generate_icebreaker',
+    providerKey: 'humanlinker',
+    actionKey: 'generate_icebreaker',
+    name: 'Generate Icebreaker',
+    description: 'Generate AI-powered personalized icebreaker lines for cold outreach based on a prospect\'s profile',
+    tags: ['icebreaker', 'personalization', 'cold outreach', 'AI', 'sales', 'humanlinker', 'copywriting'],
+    inputs: [
+      {
+        key: 'linkedin_url',
+        label: 'LinkedIn Profile URL',
+        description: 'The prospect\'s LinkedIn profile URL (used to analyze their background)',
+        required: false,
+        type: 'url',
+        placeholder: 'e.g., https://linkedin.com/in/johndoe',
+      },
+      {
+        key: 'first_name',
+        label: 'First Name',
+        description: 'Prospect\'s first name',
+        required: true,
+        type: 'string',
+        placeholder: 'e.g., John',
+      },
+      {
+        key: 'last_name',
+        label: 'Last Name',
+        description: 'Prospect\'s last name',
+        required: false,
+        type: 'string',
+        placeholder: 'e.g., Doe',
+      },
+      {
+        key: 'company_name',
+        label: 'Company Name',
+        description: 'Prospect\'s company',
+        required: false,
+        type: 'string',
+        placeholder: 'e.g., Acme Corp',
+      },
+      {
+        key: 'job_title',
+        label: 'Job Title',
+        description: 'Prospect\'s job title',
+        required: false,
+        type: 'string',
+        placeholder: 'e.g., Head of Sales',
+      },
+    ],
+    output: {
+      primaryField: 'icebreaker',
+      storeMode: 'full_object',
+    },
+    endpoint: {
+      method: 'POST',
+      url: 'https://api.humanlinker.com/v1/generate/icebreaker',
+      authHeader: 'x-api-key',
+    },
+    rateLimit: {
+      requestsPerSecond: 3,
+    },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // Abstract API Integrations
+  // ============================================================================
+
+  // Abstract API - Email Validation
+  {
+    key: 'abstractapi.validate_email',
+    providerKey: 'abstractapi',
+    actionKey: 'validate_email',
+    name: 'Validate Email',
+    description: 'Validate an email address — check deliverability, MX records, disposable/free detection, and SMTP verification',
+    tags: ['email validation', 'email verification', 'deliverability', 'MX', 'abstractapi', 'disposable email'],
+    inputs: [
+      {
+        key: 'email',
+        label: 'Email Address',
+        description: 'The email address to validate',
+        required: true,
+        type: 'string',
+        placeholder: 'e.g., john@acme.com',
+      },
+    ],
+    output: {
+      primaryField: 'deliverability',
+      storeMode: 'full_object',
+    },
+    endpoint: {
+      method: 'GET',
+      url: 'https://emailvalidation.abstractapi.com/v1/',
+      authHeader: 'api_key',
+    },
+    rateLimit: {
+      requestsPerSecond: 1,
+    },
+  },
+
+  // Abstract API - IP Geolocation
+  {
+    key: 'abstractapi.geolocate_ip',
+    providerKey: 'abstractapi',
+    actionKey: 'geolocate_ip',
+    name: 'IP Geolocation',
+    description: 'Get the geographic location, ISP, timezone, and connection details from an IP address',
+    tags: ['IP geolocation', 'location', 'ISP', 'timezone', 'abstractapi', 'geo'],
+    inputs: [
+      {
+        key: 'ip_address',
+        label: 'IP Address',
+        description: 'The IP address to geolocate',
+        required: true,
+        type: 'string',
+        placeholder: 'e.g., 166.171.248.255',
+      },
+    ],
+    output: {
+      primaryField: 'country',
+      storeMode: 'full_object',
+    },
+    endpoint: {
+      method: 'GET',
+      url: 'https://ipgeolocation.abstractapi.com/v1/',
+      authHeader: 'api_key',
+    },
+    rateLimit: {
+      requestsPerSecond: 1,
+    },
+  },
+
+  // Abstract API - VAT Validation
+  {
+    key: 'abstractapi.validate_vat',
+    providerKey: 'abstractapi',
+    actionKey: 'validate_vat',
+    name: 'Validate VAT Number',
+    description: 'Validate a European VAT number and get company name, address, and country details',
+    tags: ['VAT', 'tax', 'validation', 'Europe', 'company', 'abstractapi', 'B2B'],
+    inputs: [
+      {
+        key: 'vat_number',
+        label: 'VAT Number',
+        description: 'The VAT number to validate (e.g., DE123456789)',
+        required: true,
+        type: 'string',
+        placeholder: 'e.g., DE123456789',
+      },
+    ],
+    output: {
+      primaryField: 'valid',
+      storeMode: 'full_object',
+    },
+    endpoint: {
+      method: 'GET',
+      url: 'https://vat.abstractapi.com/v1/validate/',
+      authHeader: 'api_key',
+    },
+    rateLimit: {
+      requestsPerSecond: 1,
+    },
   },
 
   // ============================================================================
