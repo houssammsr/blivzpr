@@ -752,6 +752,36 @@ INTEGRATIONS = {
         'auth_param': 'access_key',
         'input_keys': ['url', 'viewport', 'format'],
     },
+    # Textmagic integrations
+    'textmagic.send_sms': {
+        'endpoint': 'https://rest.textmagic.com/api/v2/messages',
+        'method': 'POST',
+        'auth_type': 'header',
+        'auth_header': 'X-TM-Key',
+        'input_keys': ['phone', 'text'],
+    },
+    # ClickSend integrations
+    'clicksend.send_sms': {
+        'endpoint': 'https://rest.clicksend.com/v3/sms/send',
+        'method': 'POST',
+        'auth_type': 'basic',
+        'input_keys': ['to', 'body', 'from'],
+    },
+    # MessageBird integrations
+    'messagebird.send_sms': {
+        'endpoint': 'https://rest.messagebird.com/messages',
+        'method': 'POST',
+        'auth_type': 'header',
+        'auth_header': 'Authorization',
+        'input_keys': ['recipients', 'body', 'originator'],
+    },
+    'messagebird.send_whatsapp': {
+        'endpoint': 'https://conversations.messagebird.com/v1/send',
+        'method': 'POST',
+        'auth_type': 'header',
+        'auth_header': 'Authorization',
+        'input_keys': ['to', 'text', 'channel_id'],
+    },
     # ReverseContact integrations
     'reversecontact.reverse_email_lookup': {
         'endpoint': 'https://api.reversecontact.com/enrichment',
@@ -1234,6 +1264,15 @@ class IntegrationService:
                 integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
         elif provider == 'screenshotlayer':
             return await self._execute_screenshotlayer(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'textmagic':
+            return await self._execute_textmagic(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'clicksend':
+            return await self._execute_clicksend(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'messagebird':
+            return await self._execute_messagebird(
                 integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
         elif provider == 'reversecontact':
             return await self._execute_reversecontact(
@@ -2858,6 +2897,72 @@ class IntegrationService:
             return {'screenshot_url': str(response.url), 'status': 'captured', 'url': url}
         except httpx.TimeoutException: raise IntegrationError("Screenshotlayer timed out")
         except httpx.RequestError as e: raise IntegrationError(f"Screenshotlayer failed: {str(e)}")
+
+    async def _execute_textmagic(self, integration_key, integration, inputs, api_key):
+        """Textmagic: business SMS API."""
+        endpoint = integration['endpoint']
+        headers = {'X-TM-Key': api_key, 'Content-Type': 'application/json'}
+        phone = inputs.get('phone', '')
+        text = inputs.get('text', '')
+        if not phone or not text: raise IntegrationError("Textmagic: phone and text are required")
+        payload = {'phones': phone, 'text': text}
+        logger.info(f"Textmagic call: POST {endpoint} | to: {phone}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Textmagic")
+            if response.status_code in (401, 403): raise IntegrationError(f"Textmagic auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Textmagic error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Textmagic timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Textmagic failed: {str(e)}")
+
+    async def _execute_clicksend(self, integration_key, integration, inputs, api_key):
+        """ClickSend: SMS via Basic auth (username:api_key)."""
+        import base64
+        endpoint = integration['endpoint']
+        auth_str = base64.b64encode(f"api:{api_key}".encode()).decode()
+        headers = {'Authorization': f'Basic {auth_str}', 'Content-Type': 'application/json'}
+        to = inputs.get('to', '')
+        body = inputs.get('body', '')
+        if not to or not body: raise IntegrationError("ClickSend: to and body are required")
+        message = {'to': to, 'body': body}
+        if inputs.get('from'): message['from'] = inputs['from']
+        payload = {'messages': [message]}
+        logger.info(f"ClickSend call: POST {endpoint} | to: {to}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by ClickSend")
+            if response.status_code in (401, 403): raise IntegrationError(f"ClickSend auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"ClickSend error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("ClickSend timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"ClickSend failed: {str(e)}")
+
+    async def _execute_messagebird(self, integration_key, integration, inputs, api_key):
+        """MessageBird: SMS + WhatsApp messaging."""
+        endpoint = integration['endpoint']
+        headers = {'Authorization': f'AccessKey {api_key}', 'Content-Type': 'application/json'}
+        if 'whatsapp' in integration_key:
+            to = inputs.get('to', '')
+            text = inputs.get('text', '')
+            channel_id = inputs.get('channel_id', '')
+            if not to or not text or not channel_id: raise IntegrationError("MessageBird WhatsApp: to, text, and channel_id required")
+            payload = {'to': to, 'type': 'text', 'content': {'text': text}, 'from': channel_id}
+        else:
+            recipients = inputs.get('recipients', '')
+            body = inputs.get('body', '')
+            if not recipients or not body: raise IntegrationError("MessageBird SMS: recipients and body required")
+            payload = {'recipients': [recipients], 'body': body}
+            if inputs.get('originator'): payload['originator'] = inputs['originator']
+        logger.info(f"MessageBird call: POST {endpoint}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by MessageBird")
+            if response.status_code in (401, 403): raise IntegrationError(f"MessageBird auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"MessageBird error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("MessageBird timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"MessageBird failed: {str(e)}")
 
     async def _execute_reversecontact(
         self,

@@ -606,6 +606,30 @@ export const PROVIDERS: Record<string, IntegrationProvider> = {
     authType: 'api_key',
     authLabel: 'Access Key',
   },
+  textmagic: {
+    key: 'textmagic',
+    name: 'Textmagic',
+    description: 'Business SMS API — send and receive text messages at scale',
+    website: 'https://textmagic.com',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
+  clicksend: {
+    key: 'clicksend',
+    name: 'ClickSend',
+    description: 'Multi-channel messaging — SMS, MMS, voice, fax, post via API',
+    website: 'https://clicksend.com',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
+  messagebird: {
+    key: 'messagebird',
+    name: 'MessageBird',
+    description: 'SMS + WhatsApp + chat API — omnichannel messaging platform',
+    website: 'https://bird.com',
+    authType: 'api_key',
+    authLabel: 'Access Key',
+  },
   reversecontact: {
     key: 'reversecontact',
     name: 'ReverseContact',
@@ -2815,6 +2839,89 @@ export const INTEGRATIONS: IntegrationDefinition[] = [
     output: { primaryField: 'screenshot_url', storeMode: 'full_object' },
     endpoint: { method: 'GET', url: 'https://api.screenshotlayer.com/api/capture', authHeader: 'access_key' },
     rateLimit: { requestsPerSecond: 5 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // Textmagic Integrations
+  // ============================================================================
+
+  {
+    key: 'textmagic.send_sms',
+    providerKey: 'textmagic',
+    actionKey: 'send_sms',
+    name: 'Send SMS',
+    description: 'Send a text message to a phone number via Textmagic',
+    tags: ['SMS', 'textmagic', 'messaging', 'text', 'outreach'],
+    inputs: [
+      { key: 'phone', label: 'Phone Number', description: 'Recipient phone number with country code', required: true, type: 'string', placeholder: 'e.g., +14155552671' },
+      { key: 'text', label: 'Message', description: 'SMS message content (max 160 chars for 1 SMS)', required: true, type: 'string', placeholder: 'e.g., Hi John, thanks for your interest!' },
+    ],
+    output: { primaryField: 'id', storeMode: 'full_object' },
+    endpoint: { method: 'POST', url: 'https://rest.textmagic.com/api/v2/messages', authHeader: 'X-TM-Key' },
+    rateLimit: { requestsPerSecond: 5 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // ClickSend Integrations
+  // ============================================================================
+
+  {
+    key: 'clicksend.send_sms',
+    providerKey: 'clicksend',
+    actionKey: 'send_sms',
+    name: 'Send SMS',
+    description: 'Send an SMS message via ClickSend — supports international numbers',
+    tags: ['SMS', 'clicksend', 'messaging', 'text', 'international'],
+    inputs: [
+      { key: 'to', label: 'Phone Number', description: 'Recipient phone number with country code', required: true, type: 'string', placeholder: 'e.g., +14155552671' },
+      { key: 'body', label: 'Message', description: 'SMS message content', required: true, type: 'string', placeholder: 'e.g., Hi John, thanks for your interest!' },
+      { key: 'from', label: 'Sender ID', description: 'Sender name or number', required: false, type: 'string', placeholder: 'e.g., MyCompany' },
+    ],
+    output: { primaryField: 'message_id', storeMode: 'full_object' },
+    endpoint: { method: 'POST', url: 'https://rest.clicksend.com/v3/sms/send', authHeader: 'Authorization' },
+    rateLimit: { requestsPerSecond: 5 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // MessageBird Integrations
+  // ============================================================================
+
+  {
+    key: 'messagebird.send_sms',
+    providerKey: 'messagebird',
+    actionKey: 'send_sms',
+    name: 'Send SMS',
+    description: 'Send an SMS via MessageBird — global coverage, high deliverability',
+    tags: ['SMS', 'messagebird', 'messaging', 'text', 'global'],
+    inputs: [
+      { key: 'recipients', label: 'Phone Number', description: 'Recipient phone number with country code', required: true, type: 'string', placeholder: 'e.g., +14155552671' },
+      { key: 'body', label: 'Message', description: 'SMS message content', required: true, type: 'string', placeholder: 'e.g., Hi John, thanks for your interest!' },
+      { key: 'originator', label: 'Sender', description: 'Sender name or number', required: false, type: 'string', placeholder: 'e.g., MyApp' },
+    ],
+    output: { primaryField: 'id', storeMode: 'full_object' },
+    endpoint: { method: 'POST', url: 'https://rest.messagebird.com/messages', authHeader: 'Authorization' },
+    rateLimit: { requestsPerSecond: 5 },
+    creditCost: 1,
+  },
+
+  {
+    key: 'messagebird.send_whatsapp',
+    providerKey: 'messagebird',
+    actionKey: 'send_whatsapp',
+    name: 'Send WhatsApp',
+    description: 'Send a WhatsApp message via MessageBird — rich media support',
+    tags: ['WhatsApp', 'messagebird', 'messaging', 'chat', 'rich media'],
+    inputs: [
+      { key: 'to', label: 'Phone Number', description: 'Recipient WhatsApp number with country code', required: true, type: 'string', placeholder: 'e.g., +14155552671' },
+      { key: 'text', label: 'Message', description: 'WhatsApp message content', required: true, type: 'string', placeholder: 'e.g., Hi John!' },
+      { key: 'channel_id', label: 'Channel ID', description: 'MessageBird WhatsApp channel ID', required: true, type: 'string', placeholder: 'e.g., channel_123' },
+    ],
+    output: { primaryField: 'id', storeMode: 'full_object' },
+    endpoint: { method: 'POST', url: 'https://conversations.messagebird.com/v1/send', authHeader: 'Authorization' },
+    rateLimit: { requestsPerSecond: 3 },
     creditCost: 1,
   },
 
