@@ -549,6 +549,39 @@ INTEGRATIONS = {
         'auth_header': 'Authorization',
         'input_keys': ['domain'],
     },
+    # PhantomBuster integrations
+    'phantombuster.scrape_profile': {
+        'endpoint': 'https://api.phantombuster.com/api/v2/agents/launch',
+        'method': 'POST',
+        'auth_type': 'header',
+        'auth_header': 'X-Phantombuster-Key',
+        'input_keys': ['profile_url', 'phantom_id'],
+    },
+    'phantombuster.run_phantom': {
+        'endpoint': 'https://api.phantombuster.com/api/v2/agents/launch',
+        'method': 'POST',
+        'auth_type': 'header',
+        'auth_header': 'X-Phantombuster-Key',
+        'input_keys': ['phantom_id', 'argument'],
+    },
+    # Tweetscout integrations
+    'tweetscout.get_twitter_analytics': {
+        'endpoint': 'https://api.tweetscout.io/v2/score/',
+        'method': 'GET',
+        'auth_type': 'header',
+        'auth_header': 'ApiKey',
+        'input_keys': ['handle'],
+        'url_append_input': 'handle',
+    },
+    # SocialData integrations
+    'socialdata.get_twitter_profile': {
+        'endpoint': 'https://api.socialdata.tools/twitter/user/',
+        'method': 'GET',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['username'],
+        'url_append_input': 'username',
+    },
     # ReverseContact integrations
     'reversecontact.reverse_email_lookup': {
         'endpoint': 'https://api.reversecontact.com/enrichment',
@@ -965,6 +998,15 @@ class IntegrationService:
                 integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
         elif provider == 'dealroom':
             return await self._execute_dealroom(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'phantombuster':
+            return await self._execute_phantombuster(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'tweetscout':
+            return await self._execute_tweetscout(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'socialdata':
+            return await self._execute_socialdata(
                 integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
         elif provider == 'reversecontact':
             return await self._execute_reversecontact(
@@ -2176,6 +2218,65 @@ class IntegrationService:
             return response.json()
         except httpx.TimeoutException: raise IntegrationError("Dealroom timed out")
         except httpx.RequestError as e: raise IntegrationError(f"Dealroom failed: {str(e)}")
+
+    async def _execute_phantombuster(self, integration_key, integration, inputs, api_key):
+        """PhantomBuster: launch phantoms for social scraping/automation."""
+        endpoint = integration['endpoint']
+        headers = {'X-Phantombuster-Key': api_key, 'Content-Type': 'application/json'}
+        phantom_id = inputs.get('phantom_id', '')
+        if not phantom_id: raise IntegrationError("PhantomBuster: phantom_id is required")
+        payload = {'id': phantom_id}
+        if 'scrape_profile' in integration_key:
+            profile_url = inputs.get('profile_url', '')
+            if not profile_url: raise IntegrationError("PhantomBuster: profile_url required")
+            payload['argument'] = {'url': profile_url}
+        elif inputs.get('argument'):
+            import json as json_mod
+            try:
+                payload['argument'] = json_mod.loads(inputs['argument']) if isinstance(inputs['argument'], str) else inputs['argument']
+            except Exception:
+                payload['argument'] = {'input': inputs['argument']}
+        logger.info(f"PhantomBuster call: POST {endpoint} | phantom_id={phantom_id}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by PhantomBuster")
+            if response.status_code in (401, 403): raise IntegrationError(f"PhantomBuster auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"PhantomBuster error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("PhantomBuster timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"PhantomBuster failed: {str(e)}")
+
+    async def _execute_tweetscout(self, integration_key, integration, inputs, api_key):
+        """Tweetscout: Twitter/X audience analytics."""
+        handle = inputs.get('handle', '').lstrip('@')
+        if not handle: raise IntegrationError("Tweetscout: Twitter handle is required")
+        endpoint = f"{integration['endpoint']}{handle}"
+        headers = {'ApiKey': api_key}
+        logger.info(f"Tweetscout call: GET {endpoint}")
+        try:
+            response = await self.client.get(endpoint, headers=headers)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Tweetscout")
+            if response.status_code in (401, 403): raise IntegrationError(f"Tweetscout auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Tweetscout error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Tweetscout timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Tweetscout failed: {str(e)}")
+
+    async def _execute_socialdata(self, integration_key, integration, inputs, api_key):
+        """SocialData: Twitter/X profile data (cheaper alternative)."""
+        username = inputs.get('username', '').lstrip('@')
+        if not username: raise IntegrationError("SocialData: Twitter username is required")
+        endpoint = f"{integration['endpoint']}{username}"
+        headers = {'Authorization': f'Bearer {api_key}'}
+        logger.info(f"SocialData call: GET {endpoint}")
+        try:
+            response = await self.client.get(endpoint, headers=headers)
+            if response.status_code == 429: raise RateLimitError("Rate limited by SocialData")
+            if response.status_code in (401, 403): raise IntegrationError(f"SocialData auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"SocialData error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("SocialData timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"SocialData failed: {str(e)}")
 
     async def _execute_reversecontact(
         self,

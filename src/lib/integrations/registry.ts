@@ -430,6 +430,30 @@ export const PROVIDERS: Record<string, IntegrationProvider> = {
     authType: 'api_key',
     authLabel: 'API Key',
   },
+  phantombuster: {
+    key: 'phantombuster',
+    name: 'PhantomBuster',
+    description: 'Social media automation + data extraction — LinkedIn, Twitter, Instagram, Google Maps',
+    website: 'https://phantombuster.com',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
+  tweetscout: {
+    key: 'tweetscout',
+    name: 'Tweetscout',
+    description: 'Twitter/X analytics + audience intelligence — followers, engagement, interests',
+    website: 'https://tweetscout.io',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
+  socialdata: {
+    key: 'socialdata',
+    name: 'SocialData',
+    description: 'Twitter/X API alternative — profile data, tweets, followers at lower cost',
+    website: 'https://socialdata.tools',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
   reversecontact: {
     key: 'reversecontact',
     name: 'ReverseContact',
@@ -2119,6 +2143,80 @@ export const INTEGRATIONS: IntegrationDefinition[] = [
     output: { primaryField: 'name', storeMode: 'full_object' },
     endpoint: { method: 'GET', url: 'https://api.dealroom.co/api/v2/companies', authHeader: 'Authorization' },
     rateLimit: { requestsPerSecond: 2 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // PhantomBuster Integrations
+  // ============================================================================
+
+  {
+    key: 'phantombuster.scrape_profile',
+    providerKey: 'phantombuster',
+    actionKey: 'scrape_profile',
+    name: 'Scrape Social Profile',
+    description: 'Extract data from a LinkedIn, Twitter, or Instagram profile URL',
+    tags: ['scraping', 'phantombuster', 'LinkedIn', 'Twitter', 'Instagram', 'social'],
+    inputs: [
+      { key: 'profile_url', label: 'Profile URL', description: 'Social media profile URL to scrape', required: true, type: 'url', placeholder: 'e.g., https://linkedin.com/in/johndoe' },
+      { key: 'phantom_id', label: 'Phantom ID', description: 'ID of the PhantomBuster phantom to run', required: true, type: 'string', placeholder: 'e.g., 12345' },
+    ],
+    output: { primaryField: 'output', storeMode: 'full_object' },
+    endpoint: { method: 'POST', url: 'https://api.phantombuster.com/api/v2/agents/launch', authHeader: 'X-Phantombuster-Key' },
+    rateLimit: { requestsPerSecond: 1 },
+    creditCost: 1,
+  },
+
+  {
+    key: 'phantombuster.run_phantom',
+    providerKey: 'phantombuster',
+    actionKey: 'run_phantom',
+    name: 'Run Phantom',
+    description: 'Launch any PhantomBuster automation phantom with custom arguments',
+    tags: ['automation', 'phantombuster', 'phantom', 'scraping', 'extraction'],
+    inputs: [
+      { key: 'phantom_id', label: 'Phantom ID', description: 'ID of the phantom agent to launch', required: true, type: 'string', placeholder: 'e.g., 12345' },
+      { key: 'argument', label: 'Argument (JSON)', description: 'JSON argument to pass to the phantom', required: false, type: 'string', placeholder: 'e.g., {"url": "..."}' },
+    ],
+    output: { primaryField: 'containerId', storeMode: 'full_object' },
+    endpoint: { method: 'POST', url: 'https://api.phantombuster.com/api/v2/agents/launch', authHeader: 'X-Phantombuster-Key' },
+    rateLimit: { requestsPerSecond: 1 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // Tweetscout Integrations
+  // ============================================================================
+
+  {
+    key: 'tweetscout.get_twitter_analytics',
+    providerKey: 'tweetscout',
+    actionKey: 'get_twitter_analytics',
+    name: 'Get Twitter Analytics',
+    description: 'Get audience analytics for a Twitter/X account — followers, engagement, interests',
+    tags: ['Twitter', 'analytics', 'tweetscout', 'audience', 'engagement'],
+    inputs: [{ key: 'handle', label: 'Twitter Handle', description: 'Twitter/X username (without @)', required: true, type: 'string', placeholder: 'e.g., elonmusk' }],
+    output: { primaryField: 'score', storeMode: 'full_object' },
+    endpoint: { method: 'GET', url: 'https://api.tweetscout.io/v2/score/', authHeader: 'ApiKey' },
+    rateLimit: { requestsPerSecond: 2 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // SocialData Integrations
+  // ============================================================================
+
+  {
+    key: 'socialdata.get_twitter_profile',
+    providerKey: 'socialdata',
+    actionKey: 'get_twitter_profile',
+    name: 'Get Twitter Profile',
+    description: 'Get full Twitter/X profile data — bio, followers, tweets, verified status',
+    tags: ['Twitter', 'profile', 'socialdata', 'X', 'social'],
+    inputs: [{ key: 'username', label: 'Twitter Username', description: 'Twitter/X username (without @)', required: true, type: 'string', placeholder: 'e.g., elonmusk' }],
+    output: { primaryField: 'name', storeMode: 'full_object' },
+    endpoint: { method: 'GET', url: 'https://api.socialdata.tools/twitter/user/', authHeader: 'Authorization' },
+    rateLimit: { requestsPerSecond: 3 },
     creditCost: 1,
   },
 
