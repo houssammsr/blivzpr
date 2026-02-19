@@ -48,6 +48,74 @@ INTEGRATIONS = {
         'auth_param': 'api_key',
         'input_keys': ['email'],
     },
+    # Tomba integrations
+    'tomba.domain_search': {
+        'endpoint': 'https://api.tomba.io/v1/domain-search',
+        'method': 'GET',
+        'auth_type': 'header',
+        'input_keys': ['domain'],
+    },
+    'tomba.email_finder': {
+        'endpoint': 'https://api.tomba.io/v1/email-finder',
+        'method': 'GET',
+        'auth_type': 'header',
+        'input_keys': ['full_name', 'domain'],
+    },
+    'tomba.verify_email': {
+        'endpoint': 'https://api.tomba.io/v1/email-verifier',
+        'method': 'GET',
+        'auth_type': 'header',
+        'input_keys': ['email'],
+    },
+    'tomba.author_finder': {
+        'endpoint': 'https://api.tomba.io/v1/author-finder',
+        'method': 'GET',
+        'auth_type': 'header',
+        'input_keys': ['url'],
+    },
+    'tomba.linkedin_finder': {
+        'endpoint': 'https://api.tomba.io/v1/linkedin',
+        'method': 'GET',
+        'auth_type': 'header',
+        'input_keys': ['url'],
+    },
+    'tomba.enrich': {
+        'endpoint': 'https://api.tomba.io/v1/enrich',
+        'method': 'GET',
+        'auth_type': 'header',
+        'input_keys': ['email'],
+    },
+    'tomba.phone_finder': {
+        'endpoint': 'https://api.tomba.io/v1/phone-finder',
+        'method': 'GET',
+        'auth_type': 'header',
+        'input_keys': ['email'],
+    },
+    # CompanyEnrich integrations
+    'companyenrich.enrich_company': {
+        'endpoint': 'https://api.companyenrich.com/companies/enrich',
+        'method': 'GET',
+        'auth_type': 'header',
+        'auth_header': 'Authorization',
+        'auth_prefix': 'Bearer ',
+        'input_keys': ['domain'],
+    },
+    'companyenrich.people_search': {
+        'endpoint': 'https://api.companyenrich.com/people/search',
+        'method': 'POST',
+        'auth_type': 'header',
+        'auth_header': 'Authorization',
+        'auth_prefix': 'Bearer ',
+        'input_keys': ['domain', 'position_query'],
+    },
+    'companyenrich.similar_companies': {
+        'endpoint': 'https://api.companyenrich.com/companies/similar/preview',
+        'method': 'POST',
+        'auth_type': 'header',
+        'auth_header': 'Authorization',
+        'auth_prefix': 'Bearer ',
+        'input_keys': ['domain'],
+    },
     # Google Slides integrations
     'google_slides.create_presentation': {
         'provider': 'google_slides',
@@ -205,6 +273,20 @@ class IntegrationService:
                 inputs=resolved_inputs,
                 api_key=api_key
             )
+        elif provider == 'tomba':
+            return await self._execute_tomba(
+                integration_key=integration_key,
+                integration=integration,
+                inputs=resolved_inputs,
+                api_key=api_key
+            )
+        elif provider == 'companyenrich':
+            return await self._execute_companyenrich(
+                integration_key=integration_key,
+                integration=integration,
+                inputs=resolved_inputs,
+                api_key=api_key
+            )
         elif provider == 'google_slides':
             # Google Slides uses OAuth, not API key
             # connection_id and user_id are passed via input_mappings metadata
@@ -353,6 +435,179 @@ class IntegrationService:
         except httpx.RequestError as e:
             raise IntegrationError(f"ZeroBounce API request failed: {str(e)}")
     
+    async def _execute_tomba(
+        self,
+        integration_key: str,
+        integration: Dict[str, Any],
+        inputs: Dict[str, str],
+        api_key: str
+    ) -> Dict[str, Any]:
+        """
+        Execute a Tomba API request.
+        Tomba uses dual-header auth: X-Tomba-Key and X-Tomba-Secret.
+        The api_key is stored as "key:secret" and split here.
+        """
+        endpoint = integration['endpoint']
+
+        # Parse dual auth: stored as "key:secret"
+        if ':' in api_key:
+            tomba_key, tomba_secret = api_key.split(':', 1)
+        else:
+            # Fallback: use as key only
+            tomba_key = api_key
+            tomba_secret = ''
+
+        headers = {
+            'X-Tomba-Key': tomba_key,
+            'X-Tomba-Secret': tomba_secret,
+        }
+
+        # Build query params from inputs
+        params = {}
+        for key in integration['input_keys']:
+            value = inputs.get(key, '')
+            if value:
+                params[key] = value
+
+        # Email finder needs first_name/last_name split from full_name
+        if integration_key == 'tomba.email_finder' and 'full_name' in params:
+            full_name = params.pop('full_name')
+            name_parts = full_name.strip().split(' ', 1)
+            params['first_name'] = name_parts[0]
+            params['last_name'] = name_parts[1] if len(name_parts) > 1 else ''
+
+        logger.info(f"Tomba API call: GET {endpoint}")
+        logger.info(f"Request params: {list(params.keys())}")
+
+        try:
+            response = await self.client.get(
+                endpoint,
+                headers=headers,
+                params=params
+            )
+
+            # Check for rate limiting
+            if response.status_code == 429:
+                retry_after = response.headers.get('Retry-After', '60')
+                raise RateLimitError(f"Rate limited by Tomba. Retry after {retry_after}s")
+
+            # Check for errors
+            if response.status_code >= 400:
+                error_text = response.text[:500]
+                logger.error(f"Tomba API error: {response.status_code} - {error_text}")
+                raise IntegrationError(f"Tomba API error: {response.status_code}")
+
+            # Parse response
+            result = response.json()
+
+            # Tomba wraps responses in a "data" key - unwrap for convenience
+            if isinstance(result, dict) and 'data' in result:
+                result = result['data']
+
+            logger.info(f"Tomba response received for {integration_key}")
+
+            return result
+
+        except httpx.TimeoutException:
+            raise IntegrationError("Tomba API request timed out")
+        except httpx.RequestError as e:
+            raise IntegrationError(f"Tomba API request failed: {str(e)}")
+
+    async def _execute_companyenrich(
+        self,
+        integration_key: str,
+        integration: Dict[str, Any],
+        inputs: Dict[str, str],
+        api_key: str
+    ) -> Dict[str, Any]:
+        """
+        Execute a CompanyEnrich API request.
+        CompanyEnrich uses Bearer token authentication.
+        """
+        endpoint = integration['endpoint']
+        prefix = integration.get('auth_prefix', 'Bearer ')
+        method = integration['method']
+
+        headers = {
+            'Content-Type': 'application/json',
+            'Authorization': f'{prefix}{api_key}',
+        }
+
+        logger.info(f"CompanyEnrich API call: {method} {endpoint}")
+        logger.info(f"Integration: {integration_key}, inputs: {list(inputs.keys())}")
+
+        try:
+            if integration_key == 'companyenrich.enrich_company':
+                # GET request with domain as query param
+                response = await self.client.get(
+                    endpoint,
+                    headers=headers,
+                    params={'domain': inputs.get('domain', '')}
+                )
+
+            elif integration_key == 'companyenrich.people_search':
+                # POST request with search body
+                body = {
+                    'page': 1,
+                    'pageSize': 10,
+                    'domains': [inputs.get('domain', '')],
+                }
+                # Add optional position query filter
+                position_query = inputs.get('position_query', '')
+                if position_query:
+                    body['positionQuery'] = [position_query]
+
+                response = await self.client.post(
+                    endpoint,
+                    headers=headers,
+                    json=body
+                )
+
+            elif integration_key == 'companyenrich.similar_companies':
+                # POST request with domain list
+                body = {
+                    'domains': [inputs.get('domain', '')],
+                }
+                response = await self.client.post(
+                    endpoint,
+                    headers=headers,
+                    json=body
+                )
+
+            else:
+                raise IntegrationError(f"Unknown CompanyEnrich action: {integration_key}")
+
+            # Check for rate limiting
+            if response.status_code == 429:
+                retry_after = response.headers.get('Retry-After', '60')
+                raise RateLimitError(f"Rate limited by CompanyEnrich. Retry after {retry_after}s")
+
+            # Handle not found (domain doesn't exist in their database)
+            if response.status_code == 404:
+                logger.info(f"CompanyEnrich: not found for {integration_key}")
+                return {'error': 'Not found', 'domain': inputs.get('domain', '')}
+
+            # Handle insufficient credits
+            if response.status_code == 402:
+                raise IntegrationError("CompanyEnrich: insufficient credits")
+
+            # Check for other errors
+            if response.status_code >= 400:
+                error_text = response.text[:500]
+                logger.error(f"CompanyEnrich API error: {response.status_code} - {error_text}")
+                raise IntegrationError(f"CompanyEnrich API error: {response.status_code}")
+
+            # Parse response
+            result = response.json()
+            logger.info(f"CompanyEnrich response received for {integration_key}")
+
+            return result
+
+        except httpx.TimeoutException:
+            raise IntegrationError("CompanyEnrich API request timed out")
+        except httpx.RequestError as e:
+            raise IntegrationError(f"CompanyEnrich API request failed: {str(e)}")
+
     async def _execute_google_slides(
         self,
         integration_key: str,

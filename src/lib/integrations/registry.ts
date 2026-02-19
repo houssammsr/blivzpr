@@ -86,6 +86,22 @@ export const PROVIDERS: Record<string, IntegrationProvider> = {
     authType: 'api_key',
     authLabel: 'API Key',
   },
+  tomba: {
+    key: 'tomba',
+    name: 'Tomba',
+    description: 'Email finder, verifier, and enrichment platform for B2B prospecting',
+    website: 'https://tomba.io',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
+  companyenrich: {
+    key: 'companyenrich',
+    name: 'CompanyEnrich',
+    description: 'Company data enrichment, search, and lead generation platform',
+    website: 'https://companyenrich.com',
+    authType: 'api_key',
+    authLabel: 'API Token',
+  },
   google_slides: {
     key: 'google_slides',
     name: 'Google Slides',
@@ -276,6 +292,353 @@ export const INTEGRATIONS: IntegrationDefinition[] = [
     rateLimit: {
       requestsPerSecond: 8000, // 80,000 per 10 seconds
     },
+  },
+
+  // ============================================================================
+  // Tomba Integrations
+  // ============================================================================
+
+  // Tomba - Domain Search
+  {
+    key: 'tomba.domain_search',
+    providerKey: 'tomba',
+    actionKey: 'domain_search',
+    name: 'Domain Search',
+    description: 'Find all email addresses associated with a company domain, including names, positions, and departments',
+    tags: ['domain search', 'company emails', 'email finder', 'tomba', 'prospecting'],
+    inputs: [
+      {
+        key: 'domain',
+        label: 'Company Domain',
+        description: 'The company domain to search (e.g., stripe.com)',
+        required: true,
+        type: 'string',
+        placeholder: 'e.g., stripe.com',
+      },
+    ],
+    output: {
+      primaryField: 'data',
+      storeMode: 'full_object',
+    },
+    endpoint: {
+      method: 'GET',
+      url: 'https://api.tomba.io/v1/domain-search',
+      authHeader: 'X-Tomba-Key',
+    },
+    rateLimit: {
+      requestsPerMinute: 400,
+    },
+  },
+
+  // Tomba - Email Finder
+  {
+    key: 'tomba.email_finder',
+    providerKey: 'tomba',
+    actionKey: 'email_finder',
+    name: 'Find Email',
+    description: 'Find a professional email address using a full name and company domain',
+    tags: ['email finder', 'email lookup', 'prospecting', 'enrichment', 'tomba'],
+    inputs: [
+      {
+        key: 'full_name',
+        label: 'Full Name',
+        description: 'The full name of the person',
+        required: true,
+        type: 'string',
+        placeholder: 'e.g., John Doe',
+      },
+      {
+        key: 'domain',
+        label: 'Company Domain',
+        description: 'The company domain (e.g., google.com)',
+        required: true,
+        type: 'string',
+        placeholder: 'e.g., google.com',
+      },
+    ],
+    output: {
+      primaryField: 'email',
+      storeMode: 'full_object',
+    },
+    endpoint: {
+      method: 'GET',
+      url: 'https://api.tomba.io/v1/email-finder',
+      authHeader: 'X-Tomba-Key',
+    },
+    rateLimit: {
+      requestsPerMinute: 400,
+    },
+  },
+
+  // Tomba - Email Verifier
+  {
+    key: 'tomba.verify_email',
+    providerKey: 'tomba',
+    actionKey: 'verify_email',
+    name: 'Verify Email',
+    description: 'Verify if an email address is valid and deliverable with detailed SMTP and MX checks',
+    tags: ['email verification', 'email validation', 'deliverability', 'tomba'],
+    inputs: [
+      {
+        key: 'email',
+        label: 'Email Address',
+        description: 'The email address to verify',
+        required: true,
+        type: 'email',
+        placeholder: 'e.g., john@example.com',
+      },
+    ],
+    output: {
+      primaryField: 'result',
+      storeMode: 'full_object',
+    },
+    endpoint: {
+      method: 'GET',
+      url: 'https://api.tomba.io/v1/email-verifier',
+      authHeader: 'X-Tomba-Key',
+    },
+    rateLimit: {
+      requestsPerMinute: 400,
+    },
+  },
+
+  // Tomba - Author Finder
+  {
+    key: 'tomba.author_finder',
+    providerKey: 'tomba',
+    actionKey: 'author_finder',
+    name: 'Author Finder',
+    description: 'Find the email address of a blog post or article author from its URL',
+    tags: ['author finder', 'blog', 'content', 'email finder', 'tomba'],
+    inputs: [
+      {
+        key: 'url',
+        label: 'Article URL',
+        description: 'The URL of the blog post or article',
+        required: true,
+        type: 'url',
+        placeholder: 'e.g., https://blog.example.com/my-article',
+      },
+    ],
+    output: {
+      primaryField: 'email',
+      storeMode: 'full_object',
+    },
+    endpoint: {
+      method: 'GET',
+      url: 'https://api.tomba.io/v1/author-finder',
+      authHeader: 'X-Tomba-Key',
+    },
+    rateLimit: {
+      requestsPerMinute: 400,
+    },
+  },
+
+  // Tomba - LinkedIn Finder
+  {
+    key: 'tomba.linkedin_finder',
+    providerKey: 'tomba',
+    actionKey: 'linkedin_finder',
+    name: 'LinkedIn Email Finder',
+    description: 'Find the email address associated with a LinkedIn profile URL',
+    tags: ['linkedin', 'email finder', 'social', 'tomba', 'prospecting'],
+    inputs: [
+      {
+        key: 'url',
+        label: 'LinkedIn URL',
+        description: 'The LinkedIn profile URL',
+        required: true,
+        type: 'url',
+        placeholder: 'e.g., https://linkedin.com/in/johndoe',
+      },
+    ],
+    output: {
+      primaryField: 'email',
+      storeMode: 'full_object',
+    },
+    endpoint: {
+      method: 'GET',
+      url: 'https://api.tomba.io/v1/linkedin',
+      authHeader: 'X-Tomba-Key',
+    },
+    rateLimit: {
+      requestsPerMinute: 400,
+    },
+  },
+
+  // Tomba - Email Enrichment
+  {
+    key: 'tomba.enrich',
+    providerKey: 'tomba',
+    actionKey: 'enrich',
+    name: 'Email Enrichment',
+    description: 'Look up person and company data based on an email address',
+    tags: ['email enrichment', 'person data', 'company data', 'tomba', 'enrichment'],
+    inputs: [
+      {
+        key: 'email',
+        label: 'Email Address',
+        description: 'The email address to enrich',
+        required: true,
+        type: 'email',
+        placeholder: 'e.g., john@example.com',
+      },
+    ],
+    output: {
+      primaryField: 'data',
+      storeMode: 'full_object',
+    },
+    endpoint: {
+      method: 'GET',
+      url: 'https://api.tomba.io/v1/enrich',
+      authHeader: 'X-Tomba-Key',
+    },
+    rateLimit: {
+      requestsPerMinute: 400,
+    },
+  },
+
+  // Tomba - Phone Finder
+  {
+    key: 'tomba.phone_finder',
+    providerKey: 'tomba',
+    actionKey: 'phone_finder',
+    name: 'Phone Finder',
+    description: 'Find the phone number associated with an email address',
+    tags: ['phone finder', 'phone number', 'contact', 'tomba', 'enrichment'],
+    inputs: [
+      {
+        key: 'email',
+        label: 'Email Address',
+        description: 'The email address to find the phone number for',
+        required: true,
+        type: 'email',
+        placeholder: 'e.g., john@example.com',
+      },
+    ],
+    output: {
+      primaryField: 'local_format',
+      storeMode: 'full_object',
+    },
+    endpoint: {
+      method: 'GET',
+      url: 'https://api.tomba.io/v1/phone-finder',
+      authHeader: 'X-Tomba-Key',
+    },
+    rateLimit: {
+      requestsPerMinute: 400,
+    },
+  },
+
+  // ============================================================================
+  // CompanyEnrich Integrations
+  // ============================================================================
+
+  // CompanyEnrich - Enrich Company
+  {
+    key: 'companyenrich.enrich_company',
+    providerKey: 'companyenrich',
+    actionKey: 'enrich_company',
+    name: 'Enrich Company',
+    description: 'Enrich a company profile using its domain name. Returns industry, employee count, revenue, location, socials, funding, and more.',
+    tags: ['company enrichment', 'domain lookup', 'company data', 'firmographics', 'companyenrich', 'enrichment'],
+    inputs: [
+      {
+        key: 'domain',
+        label: 'Company Domain',
+        description: 'The company domain to enrich (e.g., google.com)',
+        required: true,
+        type: 'string',
+        placeholder: 'e.g., google.com',
+      },
+    ],
+    output: {
+      primaryField: 'name',
+      storeMode: 'full_object',
+    },
+    endpoint: {
+      method: 'GET',
+      url: 'https://api.companyenrich.com/companies/enrich',
+      authHeader: 'Authorization',
+    },
+    rateLimit: {
+      requestsPerMinute: 400,
+    },
+    creditCost: 1,
+  },
+
+  // CompanyEnrich - People Search
+  {
+    key: 'companyenrich.people_search',
+    providerKey: 'companyenrich',
+    actionKey: 'people_search',
+    name: 'People Search',
+    description: 'Search for professionals at a company by job title, seniority, and department. Returns name, position, LinkedIn, and more.',
+    tags: ['people search', 'contact finder', 'lead generation', 'prospecting', 'companyenrich', 'people'],
+    inputs: [
+      {
+        key: 'domain',
+        label: 'Company Domain',
+        description: 'The company domain to find people for (e.g., google.com)',
+        required: true,
+        type: 'string',
+        placeholder: 'e.g., google.com',
+      },
+      {
+        key: 'position_query',
+        label: 'Job Title',
+        description: 'Search query for job title/position (e.g., CEO, Marketing Manager)',
+        required: false,
+        type: 'string',
+        placeholder: 'e.g., Marketing Manager',
+      },
+    ],
+    output: {
+      primaryField: 'items',
+      storeMode: 'full_object',
+    },
+    endpoint: {
+      method: 'POST',
+      url: 'https://api.companyenrich.com/people/search',
+      authHeader: 'Authorization',
+    },
+    rateLimit: {
+      requestsPerMinute: 400,
+    },
+    creditCost: 2,
+  },
+
+  // CompanyEnrich - Similar Companies
+  {
+    key: 'companyenrich.similar_companies',
+    providerKey: 'companyenrich',
+    actionKey: 'similar_companies',
+    name: 'Similar Companies',
+    description: 'Find companies similar to a given company based on shared attributes. Returns top 25 lookalike companies for free.',
+    tags: ['similar companies', 'lookalike', 'competitors', 'company search', 'companyenrich', 'lead generation'],
+    inputs: [
+      {
+        key: 'domain',
+        label: 'Company Domain',
+        description: 'The company domain to find similar companies for (e.g., google.com)',
+        required: true,
+        type: 'string',
+        placeholder: 'e.g., google.com',
+      },
+    ],
+    output: {
+      primaryField: 'items',
+      storeMode: 'full_object',
+    },
+    endpoint: {
+      method: 'POST',
+      url: 'https://api.companyenrich.com/companies/similar/preview',
+      authHeader: 'Authorization',
+    },
+    rateLimit: {
+      requestsPerMinute: 400,
+    },
+    creditCost: 0,
   },
 
   // ============================================================================
