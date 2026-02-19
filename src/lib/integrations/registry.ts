@@ -110,6 +110,14 @@ export const PROVIDERS: Record<string, IntegrationProvider> = {
     authType: 'api_key',
     authLabel: 'API Key (Bearer Token)',
   },
+  brandfetch: {
+    key: 'brandfetch',
+    name: 'BrandFetch',
+    description: 'Company brand assets API — logos, colors, fonts, and banner images for any domain',
+    website: 'https://brandfetch.com',
+    authType: 'api_key',
+    authLabel: 'API Key (Bearer Token)',
+  },
   humanlinker: {
     key: 'humanlinker',
     name: 'Humanlinker',
@@ -745,6 +753,43 @@ export const INTEGRATIONS: IntegrationDefinition[] = [
       authHeader: 'oauth',
     },
     dynamicInputs: true, // Placeholders are extracted from template at runtime
+  },
+
+  // ============================================================================
+  // BrandFetch Integrations
+  // ============================================================================
+
+  // BrandFetch - Get Brand Assets
+  {
+    key: 'brandfetch.get_brand_assets',
+    providerKey: 'brandfetch',
+    actionKey: 'get_brand_assets',
+    name: 'Get Brand Assets',
+    description: 'Get company logos, colors, fonts, and banner images from any domain — perfect for presentations and outreach',
+    tags: ['brand', 'logo', 'colors', 'fonts', 'design', 'brandfetch', 'company', 'visual'],
+    inputs: [
+      {
+        key: 'domain',
+        label: 'Company Domain',
+        description: 'The company domain to fetch brand assets for',
+        required: true,
+        type: 'string',
+        placeholder: 'e.g., stripe.com',
+      },
+    ],
+    output: {
+      primaryField: 'name',
+      storeMode: 'full_object',
+    },
+    endpoint: {
+      method: 'GET',
+      url: 'https://api.brandfetch.io/v2/brands/',
+      authHeader: 'Authorization',
+    },
+    rateLimit: {
+      requestsPerSecond: 5,
+    },
+    creditCost: 1,
   },
 
   // ============================================================================

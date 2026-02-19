@@ -116,6 +116,15 @@ INTEGRATIONS = {
         'auth_prefix': 'Bearer ',
         'input_keys': ['domain'],
     },
+    # BrandFetch integrations
+    'brandfetch.get_brand_assets': {
+        'endpoint': 'https://api.brandfetch.io/v2/brands/',
+        'method': 'GET',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['domain'],
+        'url_append_input': 'domain',
+    },
     # Proxycurl integrations
     'proxycurl.get_profile': {
         'endpoint': 'https://nubela.co/proxycurl/api/v2/linkedin',
@@ -373,6 +382,13 @@ class IntegrationService:
             )
         elif provider == 'companyenrich':
             return await self._execute_companyenrich(
+                integration_key=integration_key,
+                integration=integration,
+                inputs=resolved_inputs,
+                api_key=api_key
+            )
+        elif provider == 'brandfetch':
+            return await self._execute_brandfetch(
                 integration_key=integration_key,
                 integration=integration,
                 inputs=resolved_inputs,
@@ -747,6 +763,43 @@ class IntegrationService:
             raise IntegrationError("CompanyEnrich API request timed out")
         except httpx.RequestError as e:
             raise IntegrationError(f"CompanyEnrich API request failed: {str(e)}")
+
+    async def _execute_brandfetch(
+        self,
+        integration_key: str,
+        integration: Dict[str, Any],
+        inputs: Dict[str, str],
+        api_key: str
+    ) -> Dict[str, Any]:
+        """Execute a BrandFetch API request. Domain appended to URL path. Returns logos, colors, fonts."""
+        base_endpoint = integration['endpoint']
+        headers = {'Authorization': f'Bearer {api_key}'}
+
+        domain = inputs.get('domain', '')
+        if not domain:
+            raise IntegrationError("BrandFetch: domain is required")
+        domain = domain.replace('https://', '').replace('http://', '').strip('/')
+        endpoint = f"{base_endpoint}{domain}"
+
+        logger.info(f"BrandFetch API call: GET {endpoint}")
+
+        try:
+            response = await self.client.get(endpoint, headers=headers)
+            if response.status_code == 429:
+                raise RateLimitError("Rate limited by BrandFetch")
+            if response.status_code in (401, 403):
+                raise IntegrationError(f"BrandFetch authentication failed ({response.status_code})")
+            if response.status_code == 404:
+                return {'error': 'Brand not found', 'domain': domain}
+            if response.status_code >= 400:
+                raise IntegrationError(f"BrandFetch API error: {response.status_code}")
+            result = response.json()
+            logger.info(f"BrandFetch: got brand assets for {domain}")
+            return result
+        except httpx.TimeoutException:
+            raise IntegrationError("BrandFetch API request timed out")
+        except httpx.RequestError as e:
+            raise IntegrationError(f"BrandFetch API request failed: {str(e)}")
 
     async def _execute_proxycurl(
         self,
