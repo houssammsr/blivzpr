@@ -116,6 +116,14 @@ INTEGRATIONS = {
         'auth_prefix': 'Bearer ',
         'input_keys': ['domain'],
     },
+    # Datagma integrations
+    'datagma.enrich_contact': {
+        'endpoint': 'https://gateway.datagma.net/api/ingress/v3/full',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'apiId',
+        'input_keys': ['data'],
+    },
     # PredictLeads integrations
     'predictleads.get_hiring_signals': {
         'endpoint': 'https://predictleads.com/api/v2/companies/',
@@ -401,6 +409,13 @@ class IntegrationService:
             )
         elif provider == 'companyenrich':
             return await self._execute_companyenrich(
+                integration_key=integration_key,
+                integration=integration,
+                inputs=resolved_inputs,
+                api_key=api_key
+            )
+        elif provider == 'datagma':
+            return await self._execute_datagma(
                 integration_key=integration_key,
                 integration=integration,
                 inputs=resolved_inputs,
@@ -789,6 +804,41 @@ class IntegrationService:
             raise IntegrationError("CompanyEnrich API request timed out")
         except httpx.RequestError as e:
             raise IntegrationError(f"CompanyEnrich API request failed: {str(e)}")
+
+    async def _execute_datagma(
+        self,
+        integration_key: str,
+        integration: Dict[str, Any],
+        inputs: Dict[str, str],
+        api_key: str
+    ) -> Dict[str, Any]:
+        """Execute a Datagma API request. Uses apiId query param auth. Input: LinkedIn URL or email."""
+        endpoint = integration['endpoint']
+
+        data_value = inputs.get('data', '')
+        if not data_value:
+            raise IntegrationError("Datagma: LinkedIn URL or email is required")
+
+        params = {'apiId': api_key, 'data': data_value}
+        logger.info(f"Datagma API call: GET {endpoint} | Data: {data_value[:40]}...")
+
+        try:
+            response = await self.client.get(endpoint, params=params)
+            if response.status_code == 429:
+                raise RateLimitError("Rate limited by Datagma")
+            if response.status_code in (401, 403):
+                raise IntegrationError(f"Datagma authentication failed ({response.status_code})")
+            if response.status_code == 404:
+                return {'error': 'Contact not found', 'data': data_value}
+            if response.status_code >= 400:
+                raise IntegrationError(f"Datagma API error: {response.status_code}")
+            result = response.json()
+            logger.info(f"Datagma: enrichment received")
+            return result
+        except httpx.TimeoutException:
+            raise IntegrationError("Datagma API request timed out")
+        except httpx.RequestError as e:
+            raise IntegrationError(f"Datagma API request failed: {str(e)}")
 
     async def _execute_predictleads(
         self,

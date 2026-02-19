@@ -126,6 +126,14 @@ export const PROVIDERS: Record<string, IntegrationProvider> = {
     authType: 'api_key',
     authLabel: 'API Token',
   },
+  datagma: {
+    key: 'datagma',
+    name: 'Datagma',
+    description: 'B2B enrichment with real-time data — job change detection, contact enrichment, waterfall',
+    website: 'https://datagma.com',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
   humanlinker: {
     key: 'humanlinker',
     name: 'Humanlinker',
@@ -761,6 +769,43 @@ export const INTEGRATIONS: IntegrationDefinition[] = [
       authHeader: 'oauth',
     },
     dynamicInputs: true, // Placeholders are extracted from template at runtime
+  },
+
+  // ============================================================================
+  // Datagma Integrations
+  // ============================================================================
+
+  // Datagma - Enrich Contact
+  {
+    key: 'datagma.enrich_contact',
+    providerKey: 'datagma',
+    actionKey: 'enrich_contact',
+    name: 'Enrich Contact',
+    description: 'Enrich a contact with real-time data — job title, company, job change detection, phone, and email',
+    tags: ['enrichment', 'contact', 'job change', 'B2B', 'datagma', 'waterfall', 'real-time'],
+    inputs: [
+      {
+        key: 'data',
+        label: 'LinkedIn URL or Email',
+        description: 'The LinkedIn profile URL or email address to enrich',
+        required: true,
+        type: 'string',
+        placeholder: 'e.g., https://linkedin.com/in/johndoe or john@acme.com',
+      },
+    ],
+    output: {
+      primaryField: 'full_name',
+      storeMode: 'full_object',
+    },
+    endpoint: {
+      method: 'GET',
+      url: 'https://gateway.datagma.net/api/ingress/v3/full',
+      authHeader: 'api_key',
+    },
+    rateLimit: {
+      requestsPerSecond: 2,
+    },
+    creditCost: 1,
   },
 
   // ============================================================================
