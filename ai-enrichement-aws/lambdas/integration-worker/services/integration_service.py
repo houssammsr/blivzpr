@@ -116,6 +116,672 @@ INTEGRATIONS = {
         'auth_prefix': 'Bearer ',
         'input_keys': ['domain'],
     },
+    # TheCompaniesAPI integrations
+    'thecompaniesapi.enrich_company': {
+        'endpoint': 'https://api.thecompaniesapi.com/v1/companies',
+        'method': 'GET',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['domain'],
+    },
+    # SimilarTech integrations
+    'similartech.get_technologies': {
+        'endpoint': 'https://api.similartech.com/v1/site/',
+        'method': 'GET',
+        'auth_type': 'header',
+        'auth_header': 'x-api-key',
+        'input_keys': ['domain'],
+        'url_append_input': 'domain',
+        'url_suffix': '/technologies',
+    },
+    # Diffbot integrations
+    'diffbot.enhance_company': {
+        'endpoint': 'https://kg.diffbot.com/kg/v3/enhance',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'token',
+        'input_keys': ['domain'],
+    },
+    'diffbot.extract_article': {
+        'endpoint': 'https://api.diffbot.com/v3/article',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'token',
+        'input_keys': ['url'],
+    },
+    # IPQualityScore integrations
+    'ipqualityscore.phone_fraud_score': {
+        'endpoint': 'https://ipqualityscore.com/api/json/phone/',
+        'method': 'GET',
+        'auth_type': 'url_path',
+        'input_keys': ['phone'],
+    },
+    'ipqualityscore.email_fraud_score': {
+        'endpoint': 'https://ipqualityscore.com/api/json/email/',
+        'method': 'GET',
+        'auth_type': 'url_path',
+        'input_keys': ['email'],
+    },
+    # Sendspark integrations
+    'sendspark.create_video': {
+        'endpoint': 'https://api.sendspark.com/v1/videos/personalize',
+        'method': 'POST',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['first_name', 'company_name', 'template_id'],
+    },
+    # ScrapingBee integrations
+    'scrapingbee.scrape_url': {
+        'endpoint': 'https://app.scrapingbee.com/api/v1/',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'api_key',
+        'input_keys': ['url'],
+    },
+    # Apify integrations
+    'apify.google_maps_scraper': {
+        'endpoint': 'https://api.apify.com/v2/acts/nwua9Gu5YrADL7ZDj/runs',
+        'method': 'POST',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['search_query'],
+    },
+    # ScrapingDog integrations
+    'scrapingdog.scrape_url': {
+        'endpoint': 'https://api.scrapingdog.com/scrape',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'api_key',
+        'input_keys': ['url'],
+    },
+    'scrapingdog.google_search': {
+        'endpoint': 'https://api.scrapingdog.com/google',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'api_key',
+        'input_keys': ['query'],
+    },
+    # MailReach integrations
+    'mailreach.check_deliverability': {
+        'endpoint': 'https://api.mailreach.co/api/v1/email/check',
+        'method': 'POST',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['email'],
+    },
+    # Clearout integrations
+    'clearout.verify_email': {
+        'endpoint': 'https://api.clearout.io/v2/email_verify/instant',
+        'method': 'POST',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['email'],
+    },
+    # Emailrep integrations
+    'emailrep.check_reputation': {
+        'endpoint': 'https://emailrep.io/',
+        'method': 'GET',
+        'auth_type': 'header',
+        'auth_header': 'Key',
+        'input_keys': ['email'],
+        'url_append_input': 'email',
+    },
+    # Enrow integrations
+    'enrow.find_email': {
+        'endpoint': 'https://api.enrow.io/v1/find-email',
+        'method': 'POST',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['first_name', 'last_name', 'domain'],
+    },
+    # FindyMail integrations
+    'findymail.find_email': {
+        'endpoint': 'https://app.findymail.com/api/search/name',
+        'method': 'POST',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['first_name', 'last_name', 'domain'],
+    },
+    # Dropcontact integrations
+    'dropcontact.enrich_contact': {
+        'endpoint': 'https://api.dropcontact.io/batch',
+        'method': 'POST',
+        'auth_type': 'header',
+        'auth_header': 'X-Access-Token',
+        'input_keys': ['first_name', 'last_name', 'company'],
+    },
+    # Hunter integrations
+    'hunter.find_email': {
+        'endpoint': 'https://api.hunter.io/v2/email-finder',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'api_key',
+        'input_keys': ['first_name', 'last_name', 'domain'],
+    },
+    'hunter.verify_email': {
+        'endpoint': 'https://api.hunter.io/v2/email-verifier',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'api_key',
+        'input_keys': ['email'],
+    },
+    'hunter.domain_search': {
+        'endpoint': 'https://api.hunter.io/v2/domain-search',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'api_key',
+        'input_keys': ['domain'],
+    },
+    # Snov.io integrations
+    'snov.find_email': {
+        'endpoint': 'https://api.snov.io/v1/get-emails-from-names',
+        'method': 'POST',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['first_name', 'last_name', 'domain'],
+    },
+    'snov.verify_email': {
+        'endpoint': 'https://api.snov.io/v1/get-emails-verification-status',
+        'method': 'POST',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['email'],
+    },
+    'snov.get_prospects_by_domain': {
+        'endpoint': 'https://api.snov.io/v2/domain-emails-with-info',
+        'method': 'POST',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['domain'],
+    },
+    # VoilaNorbert integrations
+    'voilanorbert.find_email': {
+        'endpoint': 'https://api.voilanorbert.com/2018-01-08/search/new',
+        'method': 'POST',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['name', 'domain'],
+    },
+    'voilanorbert.verify_email': {
+        'endpoint': 'https://api.voilanorbert.com/2018-01-08/verify/new',
+        'method': 'POST',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['email'],
+    },
+    # Anymail Finder integrations
+    'anymailfinder.find_email': {
+        'endpoint': 'https://api.anymailfinder.com/v5.0/search/person.json',
+        'method': 'POST',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['full_name', 'domain'],
+    },
+    # GetProspect integrations
+    'getprospect.find_email': {
+        'endpoint': 'https://api.getprospect.com/public/v1/email/find',
+        'method': 'GET',
+        'auth_type': 'header',
+        'auth_header': 'apiKey',
+        'input_keys': ['first_name', 'last_name', 'domain'],
+    },
+    # LeadMagic integrations
+    'leadmagic.enrich_email': {
+        'endpoint': 'https://api.leadmagic.io/email-finder',
+        'method': 'POST',
+        'auth_type': 'header',
+        'auth_header': 'X-API-Key',
+        'input_keys': ['first_name', 'last_name', 'domain'],
+    },
+    'leadmagic.enrich_phone': {
+        'endpoint': 'https://api.leadmagic.io/phone-finder',
+        'method': 'POST',
+        'auth_type': 'header',
+        'auth_header': 'X-API-Key',
+        'input_keys': ['first_name', 'last_name', 'domain'],
+    },
+    # Kaspr integrations
+    'kaspr.find_email': {
+        'endpoint': 'https://api.kaspr.io/v1/email-finder',
+        'method': 'POST',
+        'auth_type': 'header',
+        'auth_header': 'X-API-Key',
+        'input_keys': ['first_name', 'last_name', 'domain'],
+    },
+    'kaspr.find_phone': {
+        'endpoint': 'https://api.kaspr.io/v1/phone-finder',
+        'method': 'POST',
+        'auth_type': 'header',
+        'auth_header': 'X-API-Key',
+        'input_keys': ['first_name', 'last_name', 'domain'],
+    },
+    # Lusha integrations
+    'lusha.find_contact': {
+        'endpoint': 'https://api.lusha.com/person',
+        'method': 'POST',
+        'auth_type': 'header',
+        'auth_header': 'api_key',
+        'input_keys': ['first_name', 'last_name', 'company'],
+    },
+    'lusha.enrich_company': {
+        'endpoint': 'https://api.lusha.com/company',
+        'method': 'POST',
+        'auth_type': 'header',
+        'auth_header': 'api_key',
+        'input_keys': ['domain'],
+    },
+    # SecurityTrails integrations
+    'securitytrails.whois_lookup': {
+        'endpoint': 'https://api.securitytrails.com/v1/domain/',
+        'method': 'GET',
+        'auth_type': 'header',
+        'auth_header': 'APIKEY',
+        'input_keys': ['domain'],
+        'url_append_input': 'domain',
+    },
+    'securitytrails.dns_lookup': {
+        'endpoint': 'https://api.securitytrails.com/v1/domain/',
+        'method': 'GET',
+        'auth_type': 'header',
+        'auth_header': 'APIKEY',
+        'input_keys': ['domain'],
+        'url_append_input': 'domain',
+    },
+    'securitytrails.list_subdomains': {
+        'endpoint': 'https://api.securitytrails.com/v1/domain/',
+        'method': 'GET',
+        'auth_type': 'header',
+        'auth_header': 'APIKEY',
+        'input_keys': ['domain'],
+        'url_append_input': 'domain',
+        'url_suffix': '/subdomains',
+    },
+    # WhoisXML API integrations
+    'whoisxmlapi.whois_lookup': {
+        'endpoint': 'https://www.whoisxmlapi.com/whoisserver/WhoisService',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'apiKey',
+        'input_keys': ['domain'],
+    },
+    'whoisxmlapi.dns_lookup': {
+        'endpoint': 'https://www.whoisxmlapi.com/whoisserver/DNSService',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'apiKey',
+        'input_keys': ['domain', 'type'],
+    },
+    # DomainTools integrations
+    'domaintools.whois_lookup': {
+        'endpoint': 'https://api.domaintools.com/v1/',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'api_key',
+        'input_keys': ['domain'],
+        'url_append_input': 'domain',
+        'url_suffix': '/whois/parsed',
+    },
+    # Lob integrations
+    'lob.validate_address': {
+        'endpoint': 'https://api.lob.com/v1/us_verifications',
+        'method': 'POST',
+        'auth_type': 'basic',
+        'input_keys': ['address_line1', 'city', 'state', 'zip_code'],
+    },
+    'lob.send_postcard': {
+        'endpoint': 'https://api.lob.com/v1/postcards',
+        'method': 'POST',
+        'auth_type': 'basic',
+        'input_keys': ['to_name', 'to_address', 'message'],
+    },
+    # PostGrid integrations
+    'postgrid.validate_address': {
+        'endpoint': 'https://api.postgrid.com/print-mail/v1/addver/verifications',
+        'method': 'POST',
+        'auth_type': 'header',
+        'auth_header': 'x-api-key',
+        'input_keys': ['address_line1', 'city', 'province_or_state', 'postal_or_zip', 'country'],
+    },
+    'postgrid.send_letter': {
+        'endpoint': 'https://api.postgrid.com/print-mail/v1/letters',
+        'method': 'POST',
+        'auth_type': 'header',
+        'auth_header': 'x-api-key',
+        'input_keys': ['to_name', 'to_address', 'html_content'],
+    },
+    # Smarty integrations
+    'smarty.validate_address': {
+        'endpoint': 'https://us-street.api.smarty.com/street-address',
+        'method': 'GET',
+        'auth_type': 'header',
+        'auth_header': 'auth-token',
+        'input_keys': ['street', 'city', 'state'],
+    },
+    'smarty.geocode_address': {
+        'endpoint': 'https://us-street.api.smarty.com/street-address',
+        'method': 'GET',
+        'auth_type': 'header',
+        'auth_header': 'auth-token',
+        'input_keys': ['street', 'city', 'state'],
+    },
+    # Handwrytten integrations
+    'handwrytten.send_handwritten_note': {
+        'endpoint': 'https://api.handwrytten.com/v1/orders',
+        'method': 'POST',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['recipient_name', 'recipient_address', 'message', 'card_id'],
+    },
+    # Instantly integrations
+    'instantly.add_lead_to_campaign': {
+        'endpoint': 'https://api.instantly.ai/api/v1/lead/add',
+        'method': 'POST',
+        'auth_type': 'query_param',
+        'auth_param': 'api_key',
+        'input_keys': ['campaign_id', 'email', 'first_name', 'last_name', 'company_name'],
+    },
+    # Lemlist integrations
+    'lemlist.add_lead_to_campaign': {
+        'endpoint': 'https://api.lemlist.com/api/campaigns/',
+        'method': 'POST',
+        'auth_type': 'basic',
+        'input_keys': ['campaign_id', 'email', 'first_name', 'last_name', 'company_name'],
+    },
+    # Woodpecker integrations
+    'woodpecker.add_lead_to_campaign': {
+        'endpoint': 'https://api.woodpecker.co/rest/v1/add_prospects_campaign',
+        'method': 'POST',
+        'auth_type': 'basic',
+        'input_keys': ['campaign_id', 'email', 'first_name', 'last_name', 'company'],
+    },
+    # SmartLead integrations
+    'smartlead.add_lead_to_campaign': {
+        'endpoint': 'https://server.smartlead.ai/api/v1/campaigns/',
+        'method': 'POST',
+        'auth_type': 'query_param',
+        'auth_param': 'api_key',
+        'input_keys': ['campaign_id', 'email', 'first_name', 'last_name', 'company_name'],
+    },
+    # Crunchbase integrations
+    'crunchbase.get_funding_rounds': {
+        'endpoint': 'https://api.crunchbase.com/api/v4/entities/organizations/',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'user_key',
+        'input_keys': ['entity_id'],
+        'url_append_input': 'entity_id',
+    },
+    'crunchbase.search_companies': {
+        'endpoint': 'https://api.crunchbase.com/api/v4/searches/organizations',
+        'method': 'POST',
+        'auth_type': 'query_param',
+        'auth_param': 'user_key',
+        'input_keys': ['query'],
+    },
+    # OpenCorporates integrations
+    'opencorporates.search_company': {
+        'endpoint': 'https://api.opencorporates.com/v0.4/companies/search',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'api_token',
+        'input_keys': ['q'],
+    },
+    'opencorporates.get_company_filings': {
+        'endpoint': 'https://api.opencorporates.com/v0.4/companies/',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'api_token',
+        'input_keys': ['jurisdiction_code', 'company_number'],
+    },
+    # Tracxn integrations
+    'tracxn.get_company_data': {
+        'endpoint': 'https://tracxn.com/api/2.2/companies',
+        'method': 'POST',
+        'auth_type': 'header',
+        'auth_header': 'accessToken',
+        'input_keys': ['domain'],
+    },
+    # Dealroom integrations
+    'dealroom.get_company_data': {
+        'endpoint': 'https://api.dealroom.co/api/v2/companies',
+        'method': 'GET',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['domain'],
+    },
+    # PhantomBuster integrations
+    'phantombuster.scrape_profile': {
+        'endpoint': 'https://api.phantombuster.com/api/v2/agents/launch',
+        'method': 'POST',
+        'auth_type': 'header',
+        'auth_header': 'X-Phantombuster-Key',
+        'input_keys': ['profile_url', 'phantom_id'],
+    },
+    'phantombuster.run_phantom': {
+        'endpoint': 'https://api.phantombuster.com/api/v2/agents/launch',
+        'method': 'POST',
+        'auth_type': 'header',
+        'auth_header': 'X-Phantombuster-Key',
+        'input_keys': ['phantom_id', 'argument'],
+    },
+    # Tweetscout integrations
+    'tweetscout.get_twitter_analytics': {
+        'endpoint': 'https://api.tweetscout.io/v2/score/',
+        'method': 'GET',
+        'auth_type': 'header',
+        'auth_header': 'ApiKey',
+        'input_keys': ['handle'],
+        'url_append_input': 'handle',
+    },
+    # SocialData integrations
+    'socialdata.get_twitter_profile': {
+        'endpoint': 'https://api.socialdata.tools/twitter/user/',
+        'method': 'GET',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['username'],
+        'url_append_input': 'username',
+    },
+    # Sendoso integrations
+    'sendoso.send_gift': {
+        'endpoint': 'https://api.sendoso.com/v2/sends',
+        'method': 'POST',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['recipient_email', 'recipient_name', 'gift_type', 'message'],
+    },
+    # Reachdesk integrations
+    'reachdesk.send_gift': {
+        'endpoint': 'https://api.reachdesk.com/v1/sends',
+        'method': 'POST',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['recipient_email', 'recipient_name', 'gift_id', 'message'],
+    },
+    # Alyce integrations
+    'alyce.send_gift': {
+        'endpoint': 'https://api.alyce.com/v1/gifts',
+        'method': 'POST',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['recipient_email', 'recipient_name', 'gift_id', 'message'],
+    },
+    # Tye integrations
+    'tye.detect_duplicates': {
+        'endpoint': 'https://api.tye.io/v1/duplicates',
+        'method': 'POST',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['email', 'name', 'company'],
+    },
+    # NeverBounce integrations
+    'neverbounce.bulk_verify_email': {
+        'endpoint': 'https://api.neverbounce.com/v4/single/check',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'key',
+        'input_keys': ['email'],
+    },
+    # BriteVerify integrations
+    'briteverify.verify_email': {
+        'endpoint': 'https://bpi.briteverify.com/api/public/v1/fullverify',
+        'method': 'GET',
+        'auth_type': 'header',
+        'auth_header': 'ApiKey',
+        'input_keys': ['email'],
+    },
+    # G2 integrations
+    'g2.get_company_reviews': {
+        'endpoint': 'https://data.g2.com/api/v1/products',
+        'method': 'GET',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['product_name'],
+    },
+    # Trustpilot integrations
+    'trustpilot.get_business_reviews': {
+        'endpoint': 'https://api.trustpilot.com/v1/business-units/find',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'apikey',
+        'input_keys': ['domain'],
+    },
+    # Birdeye integrations
+    'birdeye.get_reviews': {
+        'endpoint': 'https://api.birdeye.com/resources/v1/review/businessId/',
+        'method': 'GET',
+        'auth_type': 'header',
+        'auth_header': 'api_key',
+        'input_keys': ['business_id', 'source'],
+    },
+    # Coresignal integrations
+    'coresignal.get_company_employees': {
+        'endpoint': 'https://api.coresignal.com/cdapi/v1/linkedin/company/search/filter',
+        'method': 'POST',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['domain'],
+    },
+    'coresignal.search_companies': {
+        'endpoint': 'https://api.coresignal.com/cdapi/v1/linkedin/company/search/filter',
+        'method': 'POST',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['query', 'size'],
+    },
+    # Adzuna integrations
+    'adzuna.search_jobs': {
+        'endpoint': 'https://api.adzuna.com/v1/api/jobs/',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'app_id',
+        'input_keys': ['what', 'where', 'country'],
+    },
+    # Arbeitnow integrations
+    'arbeitnow.search_jobs': {
+        'endpoint': 'https://www.arbeitnow.com/api/job-board-api',
+        'method': 'GET',
+        'auth_type': 'none',
+        'input_keys': ['query'],
+    },
+    # People Data Labs integrations
+    'peopledatalabs.enrich_person': {
+        'endpoint': 'https://api.peopledatalabs.com/v5/person/enrich',
+        'method': 'GET',
+        'auth_type': 'header',
+        'auth_header': 'X-Api-Key',
+        'input_keys': ['email', 'name', 'company'],
+    },
+    'peopledatalabs.search_people': {
+        'endpoint': 'https://api.peopledatalabs.com/v5/person/search',
+        'method': 'GET',
+        'auth_type': 'header',
+        'auth_header': 'X-Api-Key',
+        'input_keys': ['query'],
+    },
+    # Fixer integrations
+    'fixer.convert_currency': {
+        'endpoint': 'https://data.fixer.io/api/convert',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'access_key',
+        'input_keys': ['from', 'to', 'amount'],
+    },
+    'fixer.get_exchange_rates': {
+        'endpoint': 'https://data.fixer.io/api/latest',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'access_key',
+        'input_keys': ['base', 'symbols'],
+    },
+    # ExchangeRate-API integrations
+    'exchangerateapi.convert_currency': {
+        'endpoint': 'https://v6.exchangerate-api.com/v6/',
+        'method': 'GET',
+        'auth_type': 'url_path',
+        'input_keys': ['from', 'to', 'amount'],
+    },
+    # Open Exchange Rates integrations
+    'openexchangerates.get_exchange_rates': {
+        'endpoint': 'https://openexchangerates.org/api/latest.json',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'app_id',
+        'input_keys': ['base', 'symbols'],
+    },
+    # ScreenshotOne integrations
+    'screenshotone.capture_screenshot': {
+        'endpoint': 'https://api.screenshotone.com/take',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'access_key',
+        'input_keys': ['url', 'full_page', 'format'],
+    },
+    # Urlbox integrations
+    'urlbox.capture_screenshot': {
+        'endpoint': 'https://api.urlbox.io/v1/',
+        'method': 'GET',
+        'auth_type': 'url_path',
+        'input_keys': ['url', 'width', 'height', 'format'],
+    },
+    # Screenshotlayer integrations
+    'screenshotlayer.capture_screenshot': {
+        'endpoint': 'https://api.screenshotlayer.com/api/capture',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'access_key',
+        'input_keys': ['url', 'viewport', 'format'],
+    },
+    # Textmagic integrations
+    'textmagic.send_sms': {
+        'endpoint': 'https://rest.textmagic.com/api/v2/messages',
+        'method': 'POST',
+        'auth_type': 'header',
+        'auth_header': 'X-TM-Key',
+        'input_keys': ['phone', 'text'],
+    },
+    # ClickSend integrations
+    'clicksend.send_sms': {
+        'endpoint': 'https://rest.clicksend.com/v3/sms/send',
+        'method': 'POST',
+        'auth_type': 'basic',
+        'input_keys': ['to', 'body', 'from'],
+    },
+    # MessageBird integrations
+    'messagebird.send_sms': {
+        'endpoint': 'https://rest.messagebird.com/messages',
+        'method': 'POST',
+        'auth_type': 'header',
+        'auth_header': 'Authorization',
+        'input_keys': ['recipients', 'body', 'originator'],
+    },
+    'messagebird.send_whatsapp': {
+        'endpoint': 'https://conversations.messagebird.com/v1/send',
+        'method': 'POST',
+        'auth_type': 'header',
+        'auth_header': 'Authorization',
+        'input_keys': ['to', 'text', 'channel_id'],
+    },
     # ReverseContact integrations
     'reversecontact.reverse_email_lookup': {
         'endpoint': 'https://api.reversecontact.com/enrichment',
@@ -422,6 +1088,192 @@ class IntegrationService:
                 inputs=resolved_inputs,
                 api_key=api_key
             )
+        elif provider == 'thecompaniesapi':
+            return await self._execute_thecompaniesapi(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'similartech':
+            return await self._execute_similartech(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'diffbot':
+            return await self._execute_diffbot(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'ipqualityscore':
+            return await self._execute_ipqualityscore(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'sendspark':
+            return await self._execute_sendspark(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'scrapingbee':
+            return await self._execute_scrapingbee(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'apify':
+            return await self._execute_apify(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'scrapingdog':
+            return await self._execute_scrapingdog(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'mailreach':
+            return await self._execute_mailreach(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'clearout':
+            return await self._execute_clearout(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'emailrep':
+            return await self._execute_emailrep(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'enrow':
+            return await self._execute_enrow(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'findymail':
+            return await self._execute_findymail(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'dropcontact':
+            return await self._execute_dropcontact(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'hunter':
+            return await self._execute_hunter(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'snov':
+            return await self._execute_snov(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'voilanorbert':
+            return await self._execute_voilanorbert(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'anymailfinder':
+            return await self._execute_anymailfinder(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'getprospect':
+            return await self._execute_getprospect(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'leadmagic':
+            return await self._execute_leadmagic(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'kaspr':
+            return await self._execute_kaspr(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'lusha':
+            return await self._execute_lusha(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'securitytrails':
+            return await self._execute_securitytrails(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'whoisxmlapi':
+            return await self._execute_whoisxmlapi(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'domaintools':
+            return await self._execute_domaintools(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'lob':
+            return await self._execute_lob(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'postgrid':
+            return await self._execute_postgrid(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'smarty':
+            return await self._execute_smarty(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'handwrytten':
+            return await self._execute_handwrytten(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'instantly':
+            return await self._execute_instantly(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'lemlist':
+            return await self._execute_lemlist(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'woodpecker':
+            return await self._execute_woodpecker(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'smartlead':
+            return await self._execute_smartlead(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'crunchbase':
+            return await self._execute_crunchbase(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'opencorporates':
+            return await self._execute_opencorporates(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'tracxn':
+            return await self._execute_tracxn(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'dealroom':
+            return await self._execute_dealroom(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'phantombuster':
+            return await self._execute_phantombuster(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'tweetscout':
+            return await self._execute_tweetscout(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'socialdata':
+            return await self._execute_socialdata(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'sendoso':
+            return await self._execute_sendoso(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'reachdesk':
+            return await self._execute_reachdesk(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'alyce':
+            return await self._execute_alyce(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'tye':
+            return await self._execute_tye(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'neverbounce':
+            return await self._execute_neverbounce(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'briteverify':
+            return await self._execute_briteverify(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'g2':
+            return await self._execute_g2(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'trustpilot':
+            return await self._execute_trustpilot(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'birdeye':
+            return await self._execute_birdeye(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'coresignal':
+            return await self._execute_coresignal(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'adzuna':
+            return await self._execute_adzuna(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'arbeitnow':
+            return await self._execute_arbeitnow(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'peopledatalabs':
+            return await self._execute_peopledatalabs(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'fixer':
+            return await self._execute_fixer(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'exchangerateapi':
+            return await self._execute_exchangerateapi(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'openexchangerates':
+            return await self._execute_openexchangerates(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'screenshotone':
+            return await self._execute_screenshotone(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'urlbox':
+            return await self._execute_urlbox(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'screenshotlayer':
+            return await self._execute_screenshotlayer(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'textmagic':
+            return await self._execute_textmagic(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'clicksend':
+            return await self._execute_clicksend(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'messagebird':
+            return await self._execute_messagebird(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
         elif provider == 'reversecontact':
             return await self._execute_reversecontact(
                 integration_key=integration_key,
@@ -819,6 +1671,1298 @@ class IntegrationService:
             raise IntegrationError("CompanyEnrich API request timed out")
         except httpx.RequestError as e:
             raise IntegrationError(f"CompanyEnrich API request failed: {str(e)}")
+
+    async def _execute_thecompaniesapi(self, integration_key, integration, inputs, api_key):
+        """TheCompaniesAPI: company data + tech stack from domain."""
+        endpoint = integration['endpoint']
+        headers = {'Authorization': f'Bearer {api_key}'}
+        domain = inputs.get('domain', '')
+        if not domain:
+            raise IntegrationError("TheCompaniesAPI: domain is required")
+        domain = domain.replace('https://', '').replace('http://', '').strip('/')
+        params = {'domain': domain}
+        logger.info(f"TheCompaniesAPI call: {endpoint} | domain={domain}")
+        try:
+            response = await self.client.get(endpoint, headers=headers, params=params)
+            if response.status_code == 429: raise RateLimitError("Rate limited by TheCompaniesAPI")
+            if response.status_code in (401, 403): raise IntegrationError(f"TheCompaniesAPI auth failed ({response.status_code})")
+            if response.status_code == 404: return {'error': 'Company not found', 'domain': domain}
+            if response.status_code >= 400: raise IntegrationError(f"TheCompaniesAPI error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("TheCompaniesAPI timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"TheCompaniesAPI failed: {str(e)}")
+
+    async def _execute_similartech(self, integration_key, integration, inputs, api_key):
+        """SimilarTech: technology tracking. URL = /site/{domain}/technologies."""
+        base_endpoint = integration['endpoint']
+        url_suffix = integration.get('url_suffix', '')
+        headers = {'x-api-key': api_key}
+        domain = inputs.get('domain', '')
+        if not domain:
+            raise IntegrationError("SimilarTech: domain is required")
+        domain = domain.replace('https://', '').replace('http://', '').strip('/')
+        endpoint = f"{base_endpoint}{domain}{url_suffix}"
+        logger.info(f"SimilarTech call: GET {endpoint}")
+        try:
+            response = await self.client.get(endpoint, headers=headers)
+            if response.status_code == 429: raise RateLimitError("Rate limited by SimilarTech")
+            if response.status_code in (401, 403): raise IntegrationError(f"SimilarTech auth failed ({response.status_code})")
+            if response.status_code == 404: return {'error': 'Domain not found', 'domain': domain}
+            if response.status_code >= 400: raise IntegrationError(f"SimilarTech error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("SimilarTech timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"SimilarTech failed: {str(e)}")
+
+    async def _execute_diffbot(self, integration_key, integration, inputs, api_key):
+        """Diffbot: Knowledge Graph enhance or article extraction. Auth via token query param."""
+        endpoint = integration['endpoint']
+        params = {'token': api_key}
+        if 'enhance' in integration_key:
+            domain = inputs.get('domain', '')
+            if not domain: raise IntegrationError("Diffbot: domain is required")
+            domain = domain.replace('https://', '').replace('http://', '').strip('/')
+            params['type'] = 'Organization'
+            params['url'] = f'https://{domain}'
+        else:
+            url = inputs.get('url', '')
+            if not url: raise IntegrationError("Diffbot: URL is required")
+            params['url'] = url
+        logger.info(f"Diffbot call: GET {endpoint}")
+        try:
+            response = await self.client.get(endpoint, params=params)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Diffbot")
+            if response.status_code in (401, 403): raise IntegrationError(f"Diffbot auth failed ({response.status_code})")
+            if response.status_code == 404: return {'error': 'Not found', 'inputs': inputs}
+            if response.status_code >= 400: raise IntegrationError(f"Diffbot error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Diffbot timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Diffbot failed: {str(e)}")
+
+    async def _execute_ipqualityscore(self, integration_key, integration, inputs, api_key):
+        """IPQualityScore: fraud scoring. URL = /api/json/{type}/{api_key}/{value}."""
+        base_endpoint = integration['endpoint']
+        if 'phone' in integration_key:
+            value = inputs.get('phone', '').replace(' ', '').replace('-', '').replace('+', '')
+            if not value: raise IntegrationError("IPQualityScore: phone is required")
+        else:
+            value = inputs.get('email', '')
+            if not value: raise IntegrationError("IPQualityScore: email is required")
+        endpoint = f"{base_endpoint}{api_key}/{value}"
+        logger.info(f"IPQualityScore call: GET (fraud score)")
+        try:
+            response = await self.client.get(endpoint)
+            if response.status_code == 429: raise RateLimitError("Rate limited by IPQualityScore")
+            if response.status_code in (401, 403): raise IntegrationError(f"IPQualityScore auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"IPQualityScore error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("IPQualityScore timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"IPQualityScore failed: {str(e)}")
+
+    async def _execute_sendspark(self, integration_key, integration, inputs, api_key):
+        """Sendspark: personalized video creation."""
+        endpoint = integration['endpoint']
+        headers = {'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'}
+        first_name = inputs.get('first_name', '')
+        if not first_name: raise IntegrationError("Sendspark: first_name is required")
+        template_id = inputs.get('template_id', '')
+        if not template_id: raise IntegrationError("Sendspark: template_id is required")
+        payload = {'template_id': template_id, 'personalisation': {'first_name': first_name}}
+        company = inputs.get('company_name', '')
+        if company: payload['personalisation']['company_name'] = company
+        logger.info(f"Sendspark call: POST {endpoint}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Sendspark")
+            if response.status_code in (401, 403): raise IntegrationError(f"Sendspark auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Sendspark error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Sendspark timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Sendspark failed: {str(e)}")
+
+    async def _execute_scrapingbee(self, integration_key, integration, inputs, api_key):
+        """ScrapingBee: web scraping with JS rendering. Auth via api_key query param."""
+        endpoint = integration['endpoint']
+        url = inputs.get('url', '')
+        if not url: raise IntegrationError("ScrapingBee: URL is required")
+        params = {'api_key': api_key, 'url': url, 'render_js': 'true'}
+        logger.info(f"ScrapingBee call: GET {endpoint} | URL: {url[:60]}")
+        try:
+            response = await self.client.get(endpoint, params=params, timeout=60.0)
+            if response.status_code == 429: raise RateLimitError("Rate limited by ScrapingBee")
+            if response.status_code in (401, 403): raise IntegrationError(f"ScrapingBee auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"ScrapingBee error: {response.status_code}")
+            # ScrapingBee returns HTML by default
+            content_type = response.headers.get('content-type', '')
+            if 'json' in content_type:
+                return response.json()
+            return {'body': response.text[:10000], 'url': url, 'status_code': response.status_code}
+        except httpx.TimeoutException: raise IntegrationError("ScrapingBee timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"ScrapingBee failed: {str(e)}")
+
+    async def _execute_apify(self, integration_key, integration, inputs, api_key):
+        """Apify: run a scraping actor (e.g. Google Maps)."""
+        endpoint = integration['endpoint']
+        headers = {'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'}
+        search_query = inputs.get('search_query', '')
+        if not search_query: raise IntegrationError("Apify: search_query is required")
+        payload = {'searchStringsArray': [search_query], 'maxCrawledPlacesPerSearch': 20}
+        logger.info(f"Apify call: POST {endpoint} | query: {search_query[:50]}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload, params={'waitForFinish': 120})
+            if response.status_code == 429: raise RateLimitError("Rate limited by Apify")
+            if response.status_code in (401, 403): raise IntegrationError(f"Apify auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Apify error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Apify timed out (scraping can take a while)")
+        except httpx.RequestError as e: raise IntegrationError(f"Apify failed: {str(e)}")
+
+    async def _execute_scrapingdog(self, integration_key, integration, inputs, api_key):
+        """ScrapingDog: web scraping or Google SERP. Auth via api_key query param."""
+        endpoint = integration['endpoint']
+        params = {'api_key': api_key}
+        if 'google' in integration_key:
+            query = inputs.get('query', '')
+            if not query: raise IntegrationError("ScrapingDog: query is required")
+            params['query'] = query
+        else:
+            url = inputs.get('url', '')
+            if not url: raise IntegrationError("ScrapingDog: URL is required")
+            params['url'] = url
+            params['dynamic'] = 'true'
+        logger.info(f"ScrapingDog call: GET {endpoint}")
+        try:
+            response = await self.client.get(endpoint, params=params)
+            if response.status_code == 429: raise RateLimitError("Rate limited by ScrapingDog")
+            if response.status_code in (401, 403): raise IntegrationError(f"ScrapingDog auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"ScrapingDog error: {response.status_code}")
+            content_type = response.headers.get('content-type', '')
+            if 'json' in content_type:
+                return response.json()
+            return {'body': response.text[:10000], 'status_code': response.status_code}
+        except httpx.TimeoutException: raise IntegrationError("ScrapingDog timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"ScrapingDog failed: {str(e)}")
+
+    async def _execute_mailreach(self, integration_key, integration, inputs, api_key):
+        """MailReach: email deliverability score."""
+        endpoint = integration['endpoint']
+        headers = {'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'}
+        email = inputs.get('email', '')
+        if not email: raise IntegrationError("MailReach: email is required")
+        payload = {'email': email}
+        logger.info(f"MailReach call: POST {endpoint} | email: {email[:4]}***")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by MailReach")
+            if response.status_code in (401, 403): raise IntegrationError(f"MailReach auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"MailReach error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("MailReach timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"MailReach failed: {str(e)}")
+
+    async def _execute_clearout(self, integration_key, integration, inputs, api_key):
+        """Clearout: email verification with catch-all detection."""
+        endpoint = integration['endpoint']
+        headers = {'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'}
+        email = inputs.get('email', '')
+        if not email: raise IntegrationError("Clearout: email is required")
+        payload = {'email': email}
+        logger.info(f"Clearout call: POST {endpoint} | email: {email[:4]}***")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Clearout")
+            if response.status_code in (401, 403): raise IntegrationError(f"Clearout auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Clearout error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Clearout timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Clearout failed: {str(e)}")
+
+    async def _execute_emailrep(self, integration_key, integration, inputs, api_key):
+        """Emailrep.io: email reputation scoring. Email appended to URL path."""
+        base_endpoint = integration['endpoint']
+        headers = {'Key': api_key, 'User-Agent': 'blivz-enrichment/1.0'}
+        email = inputs.get('email', '')
+        if not email: raise IntegrationError("Emailrep: email is required")
+        endpoint = f"{base_endpoint}{email}"
+        logger.info(f"Emailrep call: GET {endpoint[:40]}***")
+        try:
+            response = await self.client.get(endpoint, headers=headers)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Emailrep")
+            if response.status_code in (401, 403): raise IntegrationError(f"Emailrep auth failed ({response.status_code})")
+            if response.status_code == 404: return {'error': 'Email not found', 'email': email}
+            if response.status_code >= 400: raise IntegrationError(f"Emailrep error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Emailrep timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Emailrep failed: {str(e)}")
+
+    async def _execute_enrow(self, integration_key, integration, inputs, api_key):
+        """Enrow: high-accuracy email finder."""
+        endpoint = integration['endpoint']
+        headers = {'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'}
+        first_name = inputs.get('first_name', '')
+        last_name = inputs.get('last_name', '')
+        domain = inputs.get('domain', '')
+        if not first_name or not last_name or not domain:
+            raise IntegrationError("Enrow: first_name, last_name, and domain are required")
+        domain = domain.replace('https://', '').replace('http://', '').strip('/')
+        payload = {'first_name': first_name, 'last_name': last_name, 'domain': domain}
+        logger.info(f"Enrow call: POST {endpoint} | {first_name} {last_name} @ {domain}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Enrow")
+            if response.status_code in (401, 403): raise IntegrationError(f"Enrow auth failed ({response.status_code})")
+            if response.status_code == 404: return {'error': 'Email not found', 'inputs': inputs}
+            if response.status_code >= 400: raise IntegrationError(f"Enrow error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Enrow timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Enrow failed: {str(e)}")
+
+    async def _execute_findymail(self, integration_key, integration, inputs, api_key):
+        """FindyMail: email finder + verifier."""
+        endpoint = integration['endpoint']
+        headers = {'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'}
+        first_name = inputs.get('first_name', '')
+        last_name = inputs.get('last_name', '')
+        domain = inputs.get('domain', '')
+        if not first_name or not last_name or not domain:
+            raise IntegrationError("FindyMail: first_name, last_name, and domain are required")
+        domain = domain.replace('https://', '').replace('http://', '').strip('/')
+        payload = {'first_name': first_name, 'last_name': last_name, 'domain': domain}
+        logger.info(f"FindyMail call: POST {endpoint} | {first_name} {last_name} @ {domain}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by FindyMail")
+            if response.status_code in (401, 403): raise IntegrationError(f"FindyMail auth failed ({response.status_code})")
+            if response.status_code == 404: return {'error': 'Email not found', 'inputs': inputs}
+            if response.status_code >= 400: raise IntegrationError(f"FindyMail error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("FindyMail timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"FindyMail failed: {str(e)}")
+
+    async def _execute_dropcontact(self, integration_key, integration, inputs, api_key):
+        """Dropcontact: GDPR-compliant B2B enrichment (no database, real-time)."""
+        endpoint = integration['endpoint']
+        headers = {'X-Access-Token': api_key, 'Content-Type': 'application/json'}
+        first_name = inputs.get('first_name', '')
+        last_name = inputs.get('last_name', '')
+        company = inputs.get('company', '')
+        if not first_name or not last_name or not company:
+            raise IntegrationError("Dropcontact: first_name, last_name, and company are required")
+        payload = {'data': [{'first_name': first_name, 'last_name': last_name, 'company': company}]}
+        logger.info(f"Dropcontact call: POST {endpoint} | {first_name} {last_name} @ {company}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Dropcontact")
+            if response.status_code in (401, 403): raise IntegrationError(f"Dropcontact auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Dropcontact error: {response.status_code}")
+            result = response.json()
+            # Dropcontact returns array, get first item
+            if isinstance(result, dict) and 'data' in result and isinstance(result['data'], list) and len(result['data']) > 0:
+                return result['data'][0]
+            return result
+        except httpx.TimeoutException: raise IntegrationError("Dropcontact timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Dropcontact failed: {str(e)}")
+
+    async def _execute_hunter(self, integration_key, integration, inputs, api_key):
+        """Hunter: email finder, verifier, domain search. Auth via api_key query param."""
+        endpoint = integration['endpoint']
+        params = {'api_key': api_key}
+        if 'domain_search' in integration_key:
+            domain = inputs.get('domain', '').replace('https://', '').replace('http://', '').strip('/')
+            if not domain: raise IntegrationError("Hunter: domain is required")
+            params['domain'] = domain
+        elif 'verify' in integration_key:
+            email = inputs.get('email', '')
+            if not email: raise IntegrationError("Hunter: email is required")
+            params['email'] = email
+        else:
+            first_name = inputs.get('first_name', '')
+            last_name = inputs.get('last_name', '')
+            domain = inputs.get('domain', '').replace('https://', '').replace('http://', '').strip('/')
+            if not first_name or not last_name or not domain: raise IntegrationError("Hunter: first_name, last_name, and domain are required")
+            params.update({'first_name': first_name, 'last_name': last_name, 'domain': domain})
+        logger.info(f"Hunter call: GET {endpoint}")
+        try:
+            response = await self.client.get(endpoint, params=params)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Hunter")
+            if response.status_code in (401, 403): raise IntegrationError(f"Hunter auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Hunter error: {response.status_code}")
+            result = response.json()
+            return result.get('data', result)
+        except httpx.TimeoutException: raise IntegrationError("Hunter timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Hunter failed: {str(e)}")
+
+    async def _execute_snov(self, integration_key, integration, inputs, api_key):
+        """Snov.io: email finder, verifier, domain prospects."""
+        endpoint = integration['endpoint']
+        headers = {'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'}
+        if 'prospects' in integration_key or 'domain' in integration_key:
+            domain = inputs.get('domain', '').replace('https://', '').replace('http://', '').strip('/')
+            if not domain: raise IntegrationError("Snov.io: domain is required")
+            payload = {'domain': domain}
+        elif 'verify' in integration_key:
+            email = inputs.get('email', '')
+            if not email: raise IntegrationError("Snov.io: email is required")
+            payload = {'emails': [email]}
+        else:
+            first_name = inputs.get('first_name', '')
+            last_name = inputs.get('last_name', '')
+            domain = inputs.get('domain', '').replace('https://', '').replace('http://', '').strip('/')
+            if not first_name or not last_name or not domain: raise IntegrationError("Snov.io: first_name, last_name, and domain required")
+            payload = {'firstName': first_name, 'lastName': last_name, 'domain': domain}
+        logger.info(f"Snov.io call: POST {endpoint}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Snov.io")
+            if response.status_code in (401, 403): raise IntegrationError(f"Snov.io auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Snov.io error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Snov.io timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Snov.io failed: {str(e)}")
+
+    async def _execute_voilanorbert(self, integration_key, integration, inputs, api_key):
+        """VoilaNorbert: email finder with confidence scoring."""
+        endpoint = integration['endpoint']
+        headers = {'Authorization': f'Token token={api_key}', 'Content-Type': 'application/json'}
+        if 'verify' in integration_key:
+            email = inputs.get('email', '')
+            if not email: raise IntegrationError("VoilaNorbert: email is required")
+            payload = {'email': email}
+        else:
+            name = inputs.get('name', '')
+            domain = inputs.get('domain', '').replace('https://', '').replace('http://', '').strip('/')
+            if not name or not domain: raise IntegrationError("VoilaNorbert: name and domain required")
+            payload = {'name': name, 'domain': domain}
+        logger.info(f"VoilaNorbert call: POST {endpoint}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by VoilaNorbert")
+            if response.status_code in (401, 403): raise IntegrationError(f"VoilaNorbert auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"VoilaNorbert error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("VoilaNorbert timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"VoilaNorbert failed: {str(e)}")
+
+    async def _execute_anymailfinder(self, integration_key, integration, inputs, api_key):
+        """Anymail Finder: email finder (pay-per-result)."""
+        endpoint = integration['endpoint']
+        headers = {'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'}
+        full_name = inputs.get('full_name', '')
+        domain = inputs.get('domain', '').replace('https://', '').replace('http://', '').strip('/')
+        if not full_name or not domain: raise IntegrationError("Anymail Finder: full_name and domain required")
+        payload = {'full_name': full_name, 'domain': domain}
+        logger.info(f"Anymail Finder call: POST {endpoint} | {full_name} @ {domain}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Anymail Finder")
+            if response.status_code in (401, 403): raise IntegrationError(f"Anymail Finder auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Anymail Finder error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Anymail Finder timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Anymail Finder failed: {str(e)}")
+
+    async def _execute_getprospect(self, integration_key, integration, inputs, api_key):
+        """GetProspect: email finder via GET with apiKey header."""
+        endpoint = integration['endpoint']
+        headers = {'apiKey': api_key}
+        first_name = inputs.get('first_name', '')
+        last_name = inputs.get('last_name', '')
+        domain = inputs.get('domain', '').replace('https://', '').replace('http://', '').strip('/')
+        if not first_name or not last_name or not domain: raise IntegrationError("GetProspect: first_name, last_name, and domain required")
+        params = {'firstName': first_name, 'lastName': last_name, 'domain': domain}
+        logger.info(f"GetProspect call: GET {endpoint} | {first_name} {last_name} @ {domain}")
+        try:
+            response = await self.client.get(endpoint, headers=headers, params=params)
+            if response.status_code == 429: raise RateLimitError("Rate limited by GetProspect")
+            if response.status_code in (401, 403): raise IntegrationError(f"GetProspect auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"GetProspect error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("GetProspect timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"GetProspect failed: {str(e)}")
+
+    async def _execute_leadmagic(self, integration_key, integration, inputs, api_key):
+        """LeadMagic: waterfall email + phone enrichment."""
+        endpoint = integration['endpoint']
+        headers = {'X-API-Key': api_key, 'Content-Type': 'application/json'}
+        first_name = inputs.get('first_name', '')
+        last_name = inputs.get('last_name', '')
+        domain = inputs.get('domain', '').replace('https://', '').replace('http://', '').strip('/')
+        if not first_name or not last_name or not domain: raise IntegrationError("LeadMagic: first_name, last_name, and domain required")
+        payload = {'first_name': first_name, 'last_name': last_name, 'domain': domain}
+        logger.info(f"LeadMagic call: POST {endpoint} | {first_name} {last_name} @ {domain}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by LeadMagic")
+            if response.status_code in (401, 403): raise IntegrationError(f"LeadMagic auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"LeadMagic error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("LeadMagic timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"LeadMagic failed: {str(e)}")
+
+    async def _execute_kaspr(self, integration_key, integration, inputs, api_key):
+        """Kaspr: LinkedIn email + phone finder."""
+        endpoint = integration['endpoint']
+        headers = {'X-API-Key': api_key, 'Content-Type': 'application/json'}
+        first_name = inputs.get('first_name', '')
+        last_name = inputs.get('last_name', '')
+        domain = inputs.get('domain', '').replace('https://', '').replace('http://', '').strip('/')
+        if not first_name or not last_name or not domain: raise IntegrationError("Kaspr: first_name, last_name, and domain required")
+        payload = {'first_name': first_name, 'last_name': last_name, 'domain': domain}
+        logger.info(f"Kaspr call: POST {endpoint} | {first_name} {last_name} @ {domain}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Kaspr")
+            if response.status_code in (401, 403): raise IntegrationError(f"Kaspr auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Kaspr error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Kaspr timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Kaspr failed: {str(e)}")
+
+    async def _execute_lusha(self, integration_key, integration, inputs, api_key):
+        """Lusha: B2B contact data — email, phone, company enrichment."""
+        endpoint = integration['endpoint']
+        headers = {'api_key': api_key, 'Content-Type': 'application/json'}
+        if 'company' in integration_key:
+            domain = inputs.get('domain', '').replace('https://', '').replace('http://', '').strip('/')
+            if not domain: raise IntegrationError("Lusha: domain is required")
+            payload = {'domain': domain}
+        else:
+            first_name = inputs.get('first_name', '')
+            last_name = inputs.get('last_name', '')
+            company = inputs.get('company', '')
+            if not first_name or not last_name or not company: raise IntegrationError("Lusha: first_name, last_name, and company required")
+            payload = {'firstName': first_name, 'lastName': last_name, 'company': company}
+        logger.info(f"Lusha call: POST {endpoint}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Lusha")
+            if response.status_code in (401, 403): raise IntegrationError(f"Lusha auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Lusha error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Lusha timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Lusha failed: {str(e)}")
+
+    async def _execute_securitytrails(self, integration_key, integration, inputs, api_key):
+        """SecurityTrails: DNS, WHOIS, subdomain discovery."""
+        base_endpoint = integration['endpoint']
+        headers = {'APIKEY': api_key}
+        domain = inputs.get('domain', '').replace('https://', '').replace('http://', '').strip('/')
+        if not domain: raise IntegrationError("SecurityTrails: domain is required")
+        url_suffix = integration.get('url_suffix', '')
+        endpoint = f"{base_endpoint}{domain}{url_suffix}"
+        logger.info(f"SecurityTrails call: GET {endpoint}")
+        try:
+            response = await self.client.get(endpoint, headers=headers)
+            if response.status_code == 429: raise RateLimitError("Rate limited by SecurityTrails")
+            if response.status_code in (401, 403): raise IntegrationError(f"SecurityTrails auth failed ({response.status_code})")
+            if response.status_code == 404: return {'error': 'Domain not found', 'domain': domain}
+            if response.status_code >= 400: raise IntegrationError(f"SecurityTrails error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("SecurityTrails timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"SecurityTrails failed: {str(e)}")
+
+    async def _execute_whoisxmlapi(self, integration_key, integration, inputs, api_key):
+        """WhoisXML API: WHOIS + DNS lookup. Auth via apiKey query param."""
+        endpoint = integration['endpoint']
+        domain = inputs.get('domain', '').replace('https://', '').replace('http://', '').strip('/')
+        if not domain: raise IntegrationError("WhoisXML API: domain is required")
+        params = {'apiKey': api_key, 'domainName': domain, 'outputFormat': 'JSON'}
+        if 'dns' in integration_key:
+            record_type = inputs.get('type', 'A')
+            params['type'] = record_type
+        logger.info(f"WhoisXML API call: GET {endpoint} | domain={domain}")
+        try:
+            response = await self.client.get(endpoint, params=params)
+            if response.status_code == 429: raise RateLimitError("Rate limited by WhoisXML API")
+            if response.status_code in (401, 403): raise IntegrationError(f"WhoisXML API auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"WhoisXML API error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("WhoisXML API timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"WhoisXML API failed: {str(e)}")
+
+    async def _execute_domaintools(self, integration_key, integration, inputs, api_key):
+        """DomainTools: WHOIS with risk scoring. Auth via api_key query param."""
+        base_endpoint = integration['endpoint']
+        domain = inputs.get('domain', '').replace('https://', '').replace('http://', '').strip('/')
+        if not domain: raise IntegrationError("DomainTools: domain is required")
+        url_suffix = integration.get('url_suffix', '/whois/parsed')
+        endpoint = f"{base_endpoint}{domain}{url_suffix}"
+        params = {'api_key': api_key}
+        logger.info(f"DomainTools call: GET {endpoint}")
+        try:
+            response = await self.client.get(endpoint, params=params)
+            if response.status_code == 429: raise RateLimitError("Rate limited by DomainTools")
+            if response.status_code in (401, 403): raise IntegrationError(f"DomainTools auth failed ({response.status_code})")
+            if response.status_code == 404: return {'error': 'Domain not found', 'domain': domain}
+            if response.status_code >= 400: raise IntegrationError(f"DomainTools error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("DomainTools timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"DomainTools failed: {str(e)}")
+
+    async def _execute_lob(self, integration_key, integration, inputs, api_key):
+        """Lob: address verification + send postcards/letters. Uses Basic auth (api_key as username)."""
+        import base64
+        endpoint = integration['endpoint']
+        auth_str = base64.b64encode(f"{api_key}:".encode()).decode()
+        headers = {'Authorization': f'Basic {auth_str}', 'Content-Type': 'application/json'}
+        if 'validate' in integration_key or 'verif' in integration_key:
+            payload = {
+                'primary_line': inputs.get('address_line1', ''),
+                'city': inputs.get('city', ''),
+                'state': inputs.get('state', ''),
+                'zip_code': inputs.get('zip_code', ''),
+            }
+            if not payload['primary_line']: raise IntegrationError("Lob: address_line1 is required")
+        else:
+            to_name = inputs.get('to_name', '')
+            to_address = inputs.get('to_address', '')
+            message = inputs.get('message', '')
+            if not to_name or not to_address or not message: raise IntegrationError("Lob: to_name, to_address, and message required")
+            payload = {'to': {'name': to_name, 'address_line1': to_address}, 'front': f'<html><body><h1>{message}</h1></body></html>', 'back': f'<html><body><p>{message}</p></body></html>'}
+        logger.info(f"Lob call: POST {endpoint}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Lob")
+            if response.status_code in (401, 403): raise IntegrationError(f"Lob auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Lob error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Lob timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Lob failed: {str(e)}")
+
+    async def _execute_postgrid(self, integration_key, integration, inputs, api_key):
+        """PostGrid: address verification + direct mail."""
+        endpoint = integration['endpoint']
+        headers = {'x-api-key': api_key, 'Content-Type': 'application/json'}
+        if 'validate' in integration_key or 'verif' in integration_key:
+            payload = {
+                'line1': inputs.get('address_line1', ''),
+                'city': inputs.get('city', ''),
+                'provinceOrState': inputs.get('province_or_state', ''),
+                'postalOrZip': inputs.get('postal_or_zip', ''),
+                'country': inputs.get('country', 'US'),
+            }
+            if not payload['line1']: raise IntegrationError("PostGrid: address_line1 is required")
+        else:
+            to_name = inputs.get('to_name', '')
+            to_address = inputs.get('to_address', '')
+            html_content = inputs.get('html_content', '')
+            if not to_name or not to_address or not html_content: raise IntegrationError("PostGrid: to_name, to_address, and html_content required")
+            payload = {'to': {'name': to_name, 'addressLine1': to_address}, 'html': html_content}
+        logger.info(f"PostGrid call: POST {endpoint}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by PostGrid")
+            if response.status_code in (401, 403): raise IntegrationError(f"PostGrid auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"PostGrid error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("PostGrid timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"PostGrid failed: {str(e)}")
+
+    async def _execute_smarty(self, integration_key, integration, inputs, api_key):
+        """Smarty: address validation + geocoding. Auth via auth-token header."""
+        endpoint = integration['endpoint']
+        headers = {'auth-token': api_key}
+        street = inputs.get('street', '')
+        city = inputs.get('city', '')
+        state = inputs.get('state', '')
+        if not street: raise IntegrationError("Smarty: street address is required")
+        params = {'street': street, 'city': city, 'state': state, 'candidates': 1}
+        logger.info(f"Smarty call: GET {endpoint} | {street}, {city}, {state}")
+        try:
+            response = await self.client.get(endpoint, headers=headers, params=params)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Smarty")
+            if response.status_code in (401, 403): raise IntegrationError(f"Smarty auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Smarty error: {response.status_code}")
+            result = response.json()
+            if isinstance(result, list) and len(result) > 0: return result[0]
+            return result
+        except httpx.TimeoutException: raise IntegrationError("Smarty timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Smarty failed: {str(e)}")
+
+    async def _execute_handwrytten(self, integration_key, integration, inputs, api_key):
+        """Handwrytten: send real handwritten notes via robot pen."""
+        endpoint = integration['endpoint']
+        headers = {'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'}
+        recipient_name = inputs.get('recipient_name', '')
+        recipient_address = inputs.get('recipient_address', '')
+        message = inputs.get('message', '')
+        if not recipient_name or not recipient_address or not message: raise IntegrationError("Handwrytten: recipient_name, recipient_address, and message required")
+        payload = {
+            'recipient_name': recipient_name,
+            'recipient_address': recipient_address,
+            'message': message,
+        }
+        card_id = inputs.get('card_id')
+        if card_id: payload['card_id'] = card_id
+        logger.info(f"Handwrytten call: POST {endpoint} | to: {recipient_name}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Handwrytten")
+            if response.status_code in (401, 403): raise IntegrationError(f"Handwrytten auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Handwrytten error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Handwrytten timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Handwrytten failed: {str(e)}")
+
+    async def _execute_instantly(self, integration_key, integration, inputs, api_key):
+        """Instantly: add leads to cold email campaigns."""
+        endpoint = integration['endpoint']
+        campaign_id = inputs.get('campaign_id', '')
+        email = inputs.get('email', '')
+        if not campaign_id or not email: raise IntegrationError("Instantly: campaign_id and email required")
+        payload = {
+            'api_key': api_key,
+            'campaign_id': campaign_id,
+            'email': email,
+            'first_name': inputs.get('first_name', ''),
+            'last_name': inputs.get('last_name', ''),
+            'company_name': inputs.get('company_name', ''),
+        }
+        logger.info(f"Instantly call: POST {endpoint} | {email} -> campaign {campaign_id}")
+        try:
+            response = await self.client.post(endpoint, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Instantly")
+            if response.status_code in (401, 403): raise IntegrationError(f"Instantly auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Instantly error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Instantly timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Instantly failed: {str(e)}")
+
+    async def _execute_lemlist(self, integration_key, integration, inputs, api_key):
+        """Lemlist: add leads to outreach sequences."""
+        import base64
+        campaign_id = inputs.get('campaign_id', '')
+        email = inputs.get('email', '')
+        if not campaign_id or not email: raise IntegrationError("Lemlist: campaign_id and email required")
+        endpoint = f"https://api.lemlist.com/api/campaigns/{campaign_id}/leads/{email}"
+        auth_str = base64.b64encode(f":{api_key}".encode()).decode()
+        headers = {'Authorization': f'Basic {auth_str}', 'Content-Type': 'application/json'}
+        payload = {
+            'firstName': inputs.get('first_name', ''),
+            'lastName': inputs.get('last_name', ''),
+            'companyName': inputs.get('company_name', ''),
+        }
+        logger.info(f"Lemlist call: POST {endpoint}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Lemlist")
+            if response.status_code in (401, 403): raise IntegrationError(f"Lemlist auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Lemlist error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Lemlist timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Lemlist failed: {str(e)}")
+
+    async def _execute_woodpecker(self, integration_key, integration, inputs, api_key):
+        """Woodpecker: add prospects to cold email campaigns."""
+        import base64
+        endpoint = integration['endpoint']
+        campaign_id = inputs.get('campaign_id', '')
+        email = inputs.get('email', '')
+        if not campaign_id or not email: raise IntegrationError("Woodpecker: campaign_id and email required")
+        auth_str = base64.b64encode(f"{api_key}:".encode()).decode()
+        headers = {'Authorization': f'Basic {auth_str}', 'Content-Type': 'application/json'}
+        payload = {
+            'campaign': {'campaign_id': int(campaign_id)},
+            'prospects': [{'email': email, 'first_name': inputs.get('first_name', ''), 'last_name': inputs.get('last_name', ''), 'company': inputs.get('company', '')}],
+        }
+        logger.info(f"Woodpecker call: POST {endpoint} | {email} -> campaign {campaign_id}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Woodpecker")
+            if response.status_code in (401, 403): raise IntegrationError(f"Woodpecker auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Woodpecker error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Woodpecker timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Woodpecker failed: {str(e)}")
+
+    async def _execute_smartlead(self, integration_key, integration, inputs, api_key):
+        """SmartLead: add leads to cold email campaigns."""
+        campaign_id = inputs.get('campaign_id', '')
+        email = inputs.get('email', '')
+        if not campaign_id or not email: raise IntegrationError("SmartLead: campaign_id and email required")
+        endpoint = f"https://server.smartlead.ai/api/v1/campaigns/{campaign_id}/leads"
+        params = {'api_key': api_key}
+        payload = {
+            'lead_list': [{'email': email, 'first_name': inputs.get('first_name', ''), 'last_name': inputs.get('last_name', ''), 'company_name': inputs.get('company_name', '')}],
+        }
+        logger.info(f"SmartLead call: POST {endpoint} | {email} -> campaign {campaign_id}")
+        try:
+            response = await self.client.post(endpoint, params=params, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by SmartLead")
+            if response.status_code in (401, 403): raise IntegrationError(f"SmartLead auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"SmartLead error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("SmartLead timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"SmartLead failed: {str(e)}")
+
+    async def _execute_crunchbase(self, integration_key, integration, inputs, api_key):
+        """Crunchbase: company/funding data. Auth via user_key query param."""
+        if 'search' in integration_key:
+            endpoint = integration['endpoint']
+            params = {'user_key': api_key}
+            query = inputs.get('query', '')
+            if not query: raise IntegrationError("Crunchbase: search query is required")
+            payload = {'field_ids': ['identifier', 'short_description', 'funding_total', 'num_funding_rounds'], 'query': query, 'limit': 25}
+            logger.info(f"Crunchbase search: POST {endpoint} | query={query}")
+            try:
+                response = await self.client.post(endpoint, params=params, json=payload)
+                if response.status_code == 429: raise RateLimitError("Rate limited by Crunchbase")
+                if response.status_code in (401, 403): raise IntegrationError(f"Crunchbase auth failed ({response.status_code})")
+                if response.status_code >= 400: raise IntegrationError(f"Crunchbase error: {response.status_code}")
+                return response.json()
+            except httpx.TimeoutException: raise IntegrationError("Crunchbase timed out")
+            except httpx.RequestError as e: raise IntegrationError(f"Crunchbase failed: {str(e)}")
+        else:
+            entity_id = inputs.get('entity_id', '').replace('https://', '').replace('http://', '').strip('/')
+            if not entity_id: raise IntegrationError("Crunchbase: entity_id is required")
+            endpoint = f"{integration['endpoint']}{entity_id}"
+            params = {'user_key': api_key, 'card_ids': 'funding_rounds'}
+            logger.info(f"Crunchbase lookup: GET {endpoint}")
+            try:
+                response = await self.client.get(endpoint, params=params)
+                if response.status_code == 429: raise RateLimitError("Rate limited by Crunchbase")
+                if response.status_code in (401, 403): raise IntegrationError(f"Crunchbase auth failed ({response.status_code})")
+                if response.status_code == 404: return {'error': 'Company not found', 'entity_id': entity_id}
+                if response.status_code >= 400: raise IntegrationError(f"Crunchbase error: {response.status_code}")
+                return response.json()
+            except httpx.TimeoutException: raise IntegrationError("Crunchbase timed out")
+            except httpx.RequestError as e: raise IntegrationError(f"Crunchbase failed: {str(e)}")
+
+    async def _execute_opencorporates(self, integration_key, integration, inputs, api_key):
+        """OpenCorporates: company registration data worldwide."""
+        if 'filings' in integration_key:
+            jurisdiction = inputs.get('jurisdiction_code', '')
+            company_number = inputs.get('company_number', '')
+            if not jurisdiction or not company_number: raise IntegrationError("OpenCorporates: jurisdiction_code and company_number required")
+            endpoint = f"https://api.opencorporates.com/v0.4/companies/{jurisdiction}/{company_number}"
+            params = {'api_token': api_key}
+        else:
+            endpoint = integration['endpoint']
+            q = inputs.get('q', '')
+            if not q: raise IntegrationError("OpenCorporates: company name search query required")
+            params = {'api_token': api_key, 'q': q}
+        logger.info(f"OpenCorporates call: GET {endpoint}")
+        try:
+            response = await self.client.get(endpoint, params=params)
+            if response.status_code == 429: raise RateLimitError("Rate limited by OpenCorporates")
+            if response.status_code in (401, 403): raise IntegrationError(f"OpenCorporates auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"OpenCorporates error: {response.status_code}")
+            result = response.json()
+            return result.get('results', result)
+        except httpx.TimeoutException: raise IntegrationError("OpenCorporates timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"OpenCorporates failed: {str(e)}")
+
+    async def _execute_tracxn(self, integration_key, integration, inputs, api_key):
+        """Tracxn: startup data + funding + competitive landscape."""
+        endpoint = integration['endpoint']
+        headers = {'accessToken': api_key, 'Content-Type': 'application/json'}
+        domain = inputs.get('domain', '').replace('https://', '').replace('http://', '').strip('/')
+        if not domain: raise IntegrationError("Tracxn: domain is required")
+        payload = {'domain': domain}
+        logger.info(f"Tracxn call: POST {endpoint} | domain={domain}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Tracxn")
+            if response.status_code in (401, 403): raise IntegrationError(f"Tracxn auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Tracxn error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Tracxn timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Tracxn failed: {str(e)}")
+
+    async def _execute_dealroom(self, integration_key, integration, inputs, api_key):
+        """Dealroom: startup ecosystem data (EU-focused)."""
+        endpoint = integration['endpoint']
+        headers = {'Authorization': f'Bearer {api_key}'}
+        domain = inputs.get('domain', '').replace('https://', '').replace('http://', '').strip('/')
+        if not domain: raise IntegrationError("Dealroom: domain is required")
+        params = {'domain': domain}
+        logger.info(f"Dealroom call: GET {endpoint} | domain={domain}")
+        try:
+            response = await self.client.get(endpoint, headers=headers, params=params)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Dealroom")
+            if response.status_code in (401, 403): raise IntegrationError(f"Dealroom auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Dealroom error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Dealroom timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Dealroom failed: {str(e)}")
+
+    async def _execute_phantombuster(self, integration_key, integration, inputs, api_key):
+        """PhantomBuster: launch phantoms for social scraping/automation."""
+        endpoint = integration['endpoint']
+        headers = {'X-Phantombuster-Key': api_key, 'Content-Type': 'application/json'}
+        phantom_id = inputs.get('phantom_id', '')
+        if not phantom_id: raise IntegrationError("PhantomBuster: phantom_id is required")
+        payload = {'id': phantom_id}
+        if 'scrape_profile' in integration_key:
+            profile_url = inputs.get('profile_url', '')
+            if not profile_url: raise IntegrationError("PhantomBuster: profile_url required")
+            payload['argument'] = {'url': profile_url}
+        elif inputs.get('argument'):
+            import json as json_mod
+            try:
+                payload['argument'] = json_mod.loads(inputs['argument']) if isinstance(inputs['argument'], str) else inputs['argument']
+            except Exception:
+                payload['argument'] = {'input': inputs['argument']}
+        logger.info(f"PhantomBuster call: POST {endpoint} | phantom_id={phantom_id}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by PhantomBuster")
+            if response.status_code in (401, 403): raise IntegrationError(f"PhantomBuster auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"PhantomBuster error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("PhantomBuster timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"PhantomBuster failed: {str(e)}")
+
+    async def _execute_tweetscout(self, integration_key, integration, inputs, api_key):
+        """Tweetscout: Twitter/X audience analytics."""
+        handle = inputs.get('handle', '').lstrip('@')
+        if not handle: raise IntegrationError("Tweetscout: Twitter handle is required")
+        endpoint = f"{integration['endpoint']}{handle}"
+        headers = {'ApiKey': api_key}
+        logger.info(f"Tweetscout call: GET {endpoint}")
+        try:
+            response = await self.client.get(endpoint, headers=headers)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Tweetscout")
+            if response.status_code in (401, 403): raise IntegrationError(f"Tweetscout auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Tweetscout error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Tweetscout timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Tweetscout failed: {str(e)}")
+
+    async def _execute_socialdata(self, integration_key, integration, inputs, api_key):
+        """SocialData: Twitter/X profile data (cheaper alternative)."""
+        username = inputs.get('username', '').lstrip('@')
+        if not username: raise IntegrationError("SocialData: Twitter username is required")
+        endpoint = f"{integration['endpoint']}{username}"
+        headers = {'Authorization': f'Bearer {api_key}'}
+        logger.info(f"SocialData call: GET {endpoint}")
+        try:
+            response = await self.client.get(endpoint, headers=headers)
+            if response.status_code == 429: raise RateLimitError("Rate limited by SocialData")
+            if response.status_code in (401, 403): raise IntegrationError(f"SocialData auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"SocialData error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("SocialData timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"SocialData failed: {str(e)}")
+
+    async def _execute_sendoso(self, integration_key, integration, inputs, api_key):
+        """Sendoso: send gifts, swag, eGifts to prospects."""
+        endpoint = integration['endpoint']
+        headers = {'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'}
+        recipient_email = inputs.get('recipient_email', '')
+        recipient_name = inputs.get('recipient_name', '')
+        if not recipient_email or not recipient_name: raise IntegrationError("Sendoso: recipient_email and recipient_name required")
+        payload = {'recipient': {'email': recipient_email, 'name': recipient_name}, 'message': inputs.get('message', '')}
+        if inputs.get('gift_type'): payload['gift_type'] = inputs['gift_type']
+        logger.info(f"Sendoso call: POST {endpoint} | to: {recipient_email}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Sendoso")
+            if response.status_code in (401, 403): raise IntegrationError(f"Sendoso auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Sendoso error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Sendoso timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Sendoso failed: {str(e)}")
+
+    async def _execute_reachdesk(self, integration_key, integration, inputs, api_key):
+        """Reachdesk: direct mail + digital gifting for B2B."""
+        endpoint = integration['endpoint']
+        headers = {'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'}
+        recipient_email = inputs.get('recipient_email', '')
+        recipient_name = inputs.get('recipient_name', '')
+        gift_id = inputs.get('gift_id', '')
+        if not recipient_email or not recipient_name or not gift_id: raise IntegrationError("Reachdesk: recipient_email, recipient_name, and gift_id required")
+        payload = {'recipient': {'email': recipient_email, 'name': recipient_name}, 'gift_id': gift_id, 'message': inputs.get('message', '')}
+        logger.info(f"Reachdesk call: POST {endpoint} | to: {recipient_email}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Reachdesk")
+            if response.status_code in (401, 403): raise IntegrationError(f"Reachdesk auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Reachdesk error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Reachdesk timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Reachdesk failed: {str(e)}")
+
+    async def _execute_alyce(self, integration_key, integration, inputs, api_key):
+        """Alyce: AI-powered personal gifting for sales."""
+        endpoint = integration['endpoint']
+        headers = {'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'}
+        recipient_email = inputs.get('recipient_email', '')
+        recipient_name = inputs.get('recipient_name', '')
+        if not recipient_email or not recipient_name: raise IntegrationError("Alyce: recipient_email and recipient_name required")
+        payload = {'recipient': {'email': recipient_email, 'name': recipient_name}, 'message': inputs.get('message', '')}
+        if inputs.get('gift_id'): payload['gift_id'] = inputs['gift_id']
+        logger.info(f"Alyce call: POST {endpoint} | to: {recipient_email}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Alyce")
+            if response.status_code in (401, 403): raise IntegrationError(f"Alyce auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Alyce error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Alyce timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Alyce failed: {str(e)}")
+
+    async def _execute_tye(self, integration_key, integration, inputs, api_key):
+        """Tye: CRM duplicate detection and data quality."""
+        endpoint = integration['endpoint']
+        headers = {'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'}
+        payload = {}
+        if inputs.get('email'): payload['email'] = inputs['email']
+        if inputs.get('name'): payload['name'] = inputs['name']
+        if inputs.get('company'): payload['company'] = inputs['company']
+        if not payload: raise IntegrationError("Tye: at least one of email, name, or company required")
+        logger.info(f"Tye call: POST {endpoint}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Tye")
+            if response.status_code in (401, 403): raise IntegrationError(f"Tye auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Tye error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Tye timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Tye failed: {str(e)}")
+
+    async def _execute_neverbounce(self, integration_key, integration, inputs, api_key):
+        """NeverBounce: email verification. Auth via key query param."""
+        endpoint = integration['endpoint']
+        email = inputs.get('email', '')
+        if not email: raise IntegrationError("NeverBounce: email is required")
+        params = {'key': api_key, 'email': email}
+        logger.info(f"NeverBounce call: GET {endpoint} | email={email}")
+        try:
+            response = await self.client.get(endpoint, params=params)
+            if response.status_code == 429: raise RateLimitError("Rate limited by NeverBounce")
+            if response.status_code in (401, 403): raise IntegrationError(f"NeverBounce auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"NeverBounce error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("NeverBounce timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"NeverBounce failed: {str(e)}")
+
+    async def _execute_briteverify(self, integration_key, integration, inputs, api_key):
+        """BriteVerify: real-time email verification."""
+        endpoint = integration['endpoint']
+        headers = {'ApiKey': api_key}
+        email = inputs.get('email', '')
+        if not email: raise IntegrationError("BriteVerify: email is required")
+        params = {'email': email}
+        logger.info(f"BriteVerify call: GET {endpoint} | email={email}")
+        try:
+            response = await self.client.get(endpoint, headers=headers, params=params)
+            if response.status_code == 429: raise RateLimitError("Rate limited by BriteVerify")
+            if response.status_code in (401, 403): raise IntegrationError(f"BriteVerify auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"BriteVerify error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("BriteVerify timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"BriteVerify failed: {str(e)}")
+
+    async def _execute_g2(self, integration_key, integration, inputs, api_key):
+        """G2: software review data and ratings."""
+        endpoint = integration['endpoint']
+        headers = {'Authorization': f'Token token={api_key}'}
+        product_name = inputs.get('product_name', '')
+        if not product_name: raise IntegrationError("G2: product_name is required")
+        params = {'filter[name]': product_name}
+        logger.info(f"G2 call: GET {endpoint} | product={product_name}")
+        try:
+            response = await self.client.get(endpoint, headers=headers, params=params)
+            if response.status_code == 429: raise RateLimitError("Rate limited by G2")
+            if response.status_code in (401, 403): raise IntegrationError(f"G2 auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"G2 error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("G2 timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"G2 failed: {str(e)}")
+
+    async def _execute_trustpilot(self, integration_key, integration, inputs, api_key):
+        """Trustpilot: business review data. Auth via apikey query param."""
+        endpoint = integration['endpoint']
+        domain = inputs.get('domain', '').replace('https://', '').replace('http://', '').strip('/')
+        if not domain: raise IntegrationError("Trustpilot: domain is required")
+        params = {'apikey': api_key, 'name': domain}
+        logger.info(f"Trustpilot call: GET {endpoint} | domain={domain}")
+        try:
+            response = await self.client.get(endpoint, params=params)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Trustpilot")
+            if response.status_code in (401, 403): raise IntegrationError(f"Trustpilot auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Trustpilot error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Trustpilot timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Trustpilot failed: {str(e)}")
+
+    async def _execute_birdeye(self, integration_key, integration, inputs, api_key):
+        """Birdeye: review aggregation from 200+ sites."""
+        base_endpoint = integration['endpoint']
+        business_id = inputs.get('business_id', '')
+        if not business_id: raise IntegrationError("Birdeye: business_id is required")
+        endpoint = f"{base_endpoint}{business_id}"
+        headers = {'api_key': api_key}
+        params = {}
+        if inputs.get('source'): params['sindex'] = inputs['source']
+        logger.info(f"Birdeye call: GET {endpoint}")
+        try:
+            response = await self.client.get(endpoint, headers=headers, params=params)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Birdeye")
+            if response.status_code in (401, 403): raise IntegrationError(f"Birdeye auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Birdeye error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Birdeye timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Birdeye failed: {str(e)}")
+
+    async def _execute_coresignal(self, integration_key, integration, inputs, api_key):
+        """Coresignal: company data, employees, job postings from public sources."""
+        endpoint = integration['endpoint']
+        headers = {'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'}
+        if 'employees' in integration_key:
+            domain = inputs.get('domain', '').replace('https://', '').replace('http://', '').strip('/')
+            if not domain: raise IntegrationError("Coresignal: domain is required")
+            payload = {'website': domain}
+        else:
+            query = inputs.get('query', '')
+            if not query: raise IntegrationError("Coresignal: search query is required")
+            payload = {'keyword': query}
+            if inputs.get('size'): payload['employees_count'] = inputs['size']
+        logger.info(f"Coresignal call: POST {endpoint}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Coresignal")
+            if response.status_code in (401, 403): raise IntegrationError(f"Coresignal auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Coresignal error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Coresignal timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Coresignal failed: {str(e)}")
+
+    async def _execute_adzuna(self, integration_key, integration, inputs, api_key):
+        """Adzuna: job posting data across 16 countries. Auth via app_id + app_key query params."""
+        country = inputs.get('country', 'gb').lower()
+        endpoint = f"https://api.adzuna.com/v1/api/jobs/{country}/search/1"
+        what = inputs.get('what', '')
+        if not what: raise IntegrationError("Adzuna: job search keywords required")
+        params = {'app_id': api_key, 'app_key': api_key, 'what': what, 'results_per_page': 20}
+        if inputs.get('where'): params['where'] = inputs['where']
+        logger.info(f"Adzuna call: GET {endpoint} | what={what}")
+        try:
+            response = await self.client.get(endpoint, params=params)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Adzuna")
+            if response.status_code in (401, 403): raise IntegrationError(f"Adzuna auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Adzuna error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Adzuna timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Adzuna failed: {str(e)}")
+
+    async def _execute_arbeitnow(self, integration_key, integration, inputs, api_key):
+        """Arbeitnow: free job board API — no auth required."""
+        endpoint = integration['endpoint']
+        params = {}
+        if inputs.get('query'): params['search'] = inputs['query']
+        logger.info(f"Arbeitnow call: GET {endpoint}")
+        try:
+            response = await self.client.get(endpoint, params=params)
+            if response.status_code >= 400: raise IntegrationError(f"Arbeitnow error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Arbeitnow timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Arbeitnow failed: {str(e)}")
+
+    async def _execute_peopledatalabs(self, integration_key, integration, inputs, api_key):
+        """People Data Labs: person/company data API. Auth via X-Api-Key header."""
+        endpoint = integration['endpoint']
+        headers = {'X-Api-Key': api_key}
+        if 'search' in integration_key:
+            query = inputs.get('query', '')
+            if not query: raise IntegrationError("People Data Labs: SQL query is required")
+            params = {'sql': query, 'size': 10}
+        else:
+            params = {}
+            if inputs.get('email'): params['email'] = inputs['email']
+            if inputs.get('name'): params['name'] = inputs['name']
+            if inputs.get('company'): params['company'] = inputs['company']
+            if not params: raise IntegrationError("People Data Labs: at least one of email, name, or company required")
+        logger.info(f"People Data Labs call: GET {endpoint}")
+        try:
+            response = await self.client.get(endpoint, headers=headers, params=params)
+            if response.status_code == 429: raise RateLimitError("Rate limited by People Data Labs")
+            if response.status_code in (401, 403): raise IntegrationError(f"People Data Labs auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"People Data Labs error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("People Data Labs timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"People Data Labs failed: {str(e)}")
+
+    async def _execute_fixer(self, integration_key, integration, inputs, api_key):
+        """Fixer: currency exchange rates. Auth via access_key query param."""
+        endpoint = integration['endpoint']
+        params = {'access_key': api_key}
+        if 'convert' in integration_key:
+            from_cur = inputs.get('from', 'USD').upper()
+            to_cur = inputs.get('to', 'EUR').upper()
+            amount = inputs.get('amount', '1')
+            params.update({'from': from_cur, 'to': to_cur, 'amount': amount})
+        else:
+            if inputs.get('base'): params['base'] = inputs['base'].upper()
+            if inputs.get('symbols'): params['symbols'] = inputs['symbols'].upper()
+        logger.info(f"Fixer call: GET {endpoint}")
+        try:
+            response = await self.client.get(endpoint, params=params)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Fixer")
+            if response.status_code in (401, 403): raise IntegrationError(f"Fixer auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Fixer error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Fixer timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Fixer failed: {str(e)}")
+
+    async def _execute_exchangerateapi(self, integration_key, integration, inputs, api_key):
+        """ExchangeRate-API: simple currency conversion. API key is part of URL path."""
+        from_cur = inputs.get('from', 'USD').upper()
+        to_cur = inputs.get('to', 'EUR').upper()
+        amount = inputs.get('amount', '1')
+        endpoint = f"https://v6.exchangerate-api.com/v6/{api_key}/pair/{from_cur}/{to_cur}/{amount}"
+        logger.info(f"ExchangeRate-API call: GET pair/{from_cur}/{to_cur}/{amount}")
+        try:
+            response = await self.client.get(endpoint)
+            if response.status_code == 429: raise RateLimitError("Rate limited by ExchangeRate-API")
+            if response.status_code in (401, 403): raise IntegrationError(f"ExchangeRate-API auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"ExchangeRate-API error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("ExchangeRate-API timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"ExchangeRate-API failed: {str(e)}")
+
+    async def _execute_openexchangerates(self, integration_key, integration, inputs, api_key):
+        """Open Exchange Rates: exchange rates. Auth via app_id query param."""
+        endpoint = integration['endpoint']
+        params = {'app_id': api_key}
+        if inputs.get('base'): params['base'] = inputs['base'].upper()
+        if inputs.get('symbols'): params['symbols'] = inputs['symbols'].upper()
+        logger.info(f"Open Exchange Rates call: GET {endpoint}")
+        try:
+            response = await self.client.get(endpoint, params=params)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Open Exchange Rates")
+            if response.status_code in (401, 403): raise IntegrationError(f"Open Exchange Rates auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Open Exchange Rates error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Open Exchange Rates timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Open Exchange Rates failed: {str(e)}")
+
+    async def _execute_screenshotone(self, integration_key, integration, inputs, api_key):
+        """ScreenshotOne: website screenshot API. Auth via access_key query param."""
+        endpoint = integration['endpoint']
+        url = inputs.get('url', '')
+        if not url: raise IntegrationError("ScreenshotOne: url is required")
+        params = {'access_key': api_key, 'url': url, 'response_type': 'json'}
+        if inputs.get('full_page'): params['full_page'] = inputs['full_page']
+        if inputs.get('format'): params['format'] = inputs['format']
+        logger.info(f"ScreenshotOne call: GET {endpoint} | url={url}")
+        try:
+            response = await self.client.get(endpoint, params=params, timeout=30.0)
+            if response.status_code == 429: raise RateLimitError("Rate limited by ScreenshotOne")
+            if response.status_code in (401, 403): raise IntegrationError(f"ScreenshotOne auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"ScreenshotOne error: {response.status_code}")
+            content_type = response.headers.get('content-type', '')
+            if 'json' in content_type: return response.json()
+            return {'screenshot_url': str(response.url), 'status': 'captured'}
+        except httpx.TimeoutException: raise IntegrationError("ScreenshotOne timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"ScreenshotOne failed: {str(e)}")
+
+    async def _execute_urlbox(self, integration_key, integration, inputs, api_key):
+        """Urlbox: pixel-perfect website screenshots. API key is part of URL."""
+        url = inputs.get('url', '')
+        if not url: raise IntegrationError("Urlbox: url is required")
+        import urllib.parse
+        encoded_url = urllib.parse.quote(url, safe='')
+        endpoint = f"https://api.urlbox.io/v1/{api_key}/png?url={encoded_url}"
+        params = {}
+        if inputs.get('width'): params['width'] = inputs['width']
+        if inputs.get('height'): params['height'] = inputs['height']
+        if inputs.get('format'): endpoint = endpoint.replace('/png?', f"/{inputs['format']}?")
+        logger.info(f"Urlbox call: GET screenshot for {url}")
+        try:
+            response = await self.client.get(endpoint, params=params, timeout=30.0)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Urlbox")
+            if response.status_code in (401, 403): raise IntegrationError(f"Urlbox auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Urlbox error: {response.status_code}")
+            return {'renderUrl': str(response.url), 'status': 'captured', 'url': url}
+        except httpx.TimeoutException: raise IntegrationError("Urlbox timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Urlbox failed: {str(e)}")
+
+    async def _execute_screenshotlayer(self, integration_key, integration, inputs, api_key):
+        """Screenshotlayer: simple website screenshot. Auth via access_key query param."""
+        endpoint = integration['endpoint']
+        url = inputs.get('url', '')
+        if not url: raise IntegrationError("Screenshotlayer: url is required")
+        params = {'access_key': api_key, 'url': url}
+        if inputs.get('viewport'): params['viewport'] = inputs['viewport']
+        if inputs.get('format'): params['format'] = inputs['format']
+        logger.info(f"Screenshotlayer call: GET {endpoint} | url={url}")
+        try:
+            response = await self.client.get(endpoint, params=params, timeout=30.0)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Screenshotlayer")
+            if response.status_code in (401, 403): raise IntegrationError(f"Screenshotlayer auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Screenshotlayer error: {response.status_code}")
+            content_type = response.headers.get('content-type', '')
+            if 'json' in content_type: return response.json()
+            return {'screenshot_url': str(response.url), 'status': 'captured', 'url': url}
+        except httpx.TimeoutException: raise IntegrationError("Screenshotlayer timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Screenshotlayer failed: {str(e)}")
+
+    async def _execute_textmagic(self, integration_key, integration, inputs, api_key):
+        """Textmagic: business SMS API."""
+        endpoint = integration['endpoint']
+        headers = {'X-TM-Key': api_key, 'Content-Type': 'application/json'}
+        phone = inputs.get('phone', '')
+        text = inputs.get('text', '')
+        if not phone or not text: raise IntegrationError("Textmagic: phone and text are required")
+        payload = {'phones': phone, 'text': text}
+        logger.info(f"Textmagic call: POST {endpoint} | to: {phone}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Textmagic")
+            if response.status_code in (401, 403): raise IntegrationError(f"Textmagic auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Textmagic error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Textmagic timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Textmagic failed: {str(e)}")
+
+    async def _execute_clicksend(self, integration_key, integration, inputs, api_key):
+        """ClickSend: SMS via Basic auth (username:api_key)."""
+        import base64
+        endpoint = integration['endpoint']
+        auth_str = base64.b64encode(f"api:{api_key}".encode()).decode()
+        headers = {'Authorization': f'Basic {auth_str}', 'Content-Type': 'application/json'}
+        to = inputs.get('to', '')
+        body = inputs.get('body', '')
+        if not to or not body: raise IntegrationError("ClickSend: to and body are required")
+        message = {'to': to, 'body': body}
+        if inputs.get('from'): message['from'] = inputs['from']
+        payload = {'messages': [message]}
+        logger.info(f"ClickSend call: POST {endpoint} | to: {to}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by ClickSend")
+            if response.status_code in (401, 403): raise IntegrationError(f"ClickSend auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"ClickSend error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("ClickSend timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"ClickSend failed: {str(e)}")
+
+    async def _execute_messagebird(self, integration_key, integration, inputs, api_key):
+        """MessageBird: SMS + WhatsApp messaging."""
+        endpoint = integration['endpoint']
+        headers = {'Authorization': f'AccessKey {api_key}', 'Content-Type': 'application/json'}
+        if 'whatsapp' in integration_key:
+            to = inputs.get('to', '')
+            text = inputs.get('text', '')
+            channel_id = inputs.get('channel_id', '')
+            if not to or not text or not channel_id: raise IntegrationError("MessageBird WhatsApp: to, text, and channel_id required")
+            payload = {'to': to, 'type': 'text', 'content': {'text': text}, 'from': channel_id}
+        else:
+            recipients = inputs.get('recipients', '')
+            body = inputs.get('body', '')
+            if not recipients or not body: raise IntegrationError("MessageBird SMS: recipients and body required")
+            payload = {'recipients': [recipients], 'body': body}
+            if inputs.get('originator'): payload['originator'] = inputs['originator']
+        logger.info(f"MessageBird call: POST {endpoint}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by MessageBird")
+            if response.status_code in (401, 403): raise IntegrationError(f"MessageBird auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"MessageBird error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("MessageBird timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"MessageBird failed: {str(e)}")
 
     async def _execute_reversecontact(
         self,
