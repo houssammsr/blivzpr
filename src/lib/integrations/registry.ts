@@ -92,7 +92,7 @@ export const PROVIDERS: Record<string, IntegrationProvider> = {
     description: 'Email finder, verifier, and enrichment platform for B2B prospecting',
     website: 'https://tomba.io',
     authType: 'api_key',
-    authLabel: 'API Key',
+    authLabel: 'API Key:Secret (ta_xxxx:ts_xxxx)',
   },
   companyenrich: {
     key: 'companyenrich',
