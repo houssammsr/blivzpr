@@ -116,6 +116,65 @@ INTEGRATIONS = {
         'auth_prefix': 'Bearer ',
         'input_keys': ['domain'],
     },
+    # ReverseContact integrations
+    'reversecontact.reverse_email_lookup': {
+        'endpoint': 'https://api.reversecontact.com/enrichment',
+        'method': 'GET',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['email'],
+    },
+    # Datagma integrations
+    'datagma.enrich_contact': {
+        'endpoint': 'https://gateway.datagma.net/api/ingress/v3/full',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'apiId',
+        'input_keys': ['data'],
+    },
+    # PredictLeads integrations
+    'predictleads.get_hiring_signals': {
+        'endpoint': 'https://predictleads.com/api/v2/companies/',
+        'method': 'GET',
+        'auth_type': 'header',
+        'auth_header': 'X-Api-Token',
+        'input_keys': ['domain'],
+        'url_append_input': 'domain',
+        'url_suffix': '/job_openings',
+    },
+    'predictleads.get_company_signals': {
+        'endpoint': 'https://predictleads.com/api/v2/companies/',
+        'method': 'GET',
+        'auth_type': 'header',
+        'auth_header': 'X-Api-Token',
+        'input_keys': ['domain'],
+        'url_append_input': 'domain',
+        'url_suffix': '/signals',
+    },
+    # BrandFetch integrations
+    'brandfetch.get_brand_assets': {
+        'endpoint': 'https://api.brandfetch.io/v2/brands/',
+        'method': 'GET',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['domain'],
+        'url_append_input': 'domain',
+    },
+    # Proxycurl integrations
+    'proxycurl.get_profile': {
+        'endpoint': 'https://nubela.co/proxycurl/api/v2/linkedin',
+        'method': 'GET',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['url'],
+    },
+    'proxycurl.get_company': {
+        'endpoint': 'https://nubela.co/proxycurl/api/linkedin/company',
+        'method': 'GET',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['url'],
+    },
     # Humanlinker integrations
     'humanlinker.generate_icebreaker': {
         'endpoint': 'https://api.humanlinker.com/v1/generate/icebreaker',
@@ -358,6 +417,41 @@ class IntegrationService:
             )
         elif provider == 'companyenrich':
             return await self._execute_companyenrich(
+                integration_key=integration_key,
+                integration=integration,
+                inputs=resolved_inputs,
+                api_key=api_key
+            )
+        elif provider == 'reversecontact':
+            return await self._execute_reversecontact(
+                integration_key=integration_key,
+                integration=integration,
+                inputs=resolved_inputs,
+                api_key=api_key
+            )
+        elif provider == 'datagma':
+            return await self._execute_datagma(
+                integration_key=integration_key,
+                integration=integration,
+                inputs=resolved_inputs,
+                api_key=api_key
+            )
+        elif provider == 'predictleads':
+            return await self._execute_predictleads(
+                integration_key=integration_key,
+                integration=integration,
+                inputs=resolved_inputs,
+                api_key=api_key
+            )
+        elif provider == 'brandfetch':
+            return await self._execute_brandfetch(
+                integration_key=integration_key,
+                integration=integration,
+                inputs=resolved_inputs,
+                api_key=api_key
+            )
+        elif provider == 'proxycurl':
+            return await self._execute_proxycurl(
                 integration_key=integration_key,
                 integration=integration,
                 inputs=resolved_inputs,
@@ -725,6 +819,188 @@ class IntegrationService:
             raise IntegrationError("CompanyEnrich API request timed out")
         except httpx.RequestError as e:
             raise IntegrationError(f"CompanyEnrich API request failed: {str(e)}")
+
+    async def _execute_reversecontact(
+        self,
+        integration_key: str,
+        integration: Dict[str, Any],
+        inputs: Dict[str, str],
+        api_key: str
+    ) -> Dict[str, Any]:
+        """Execute a ReverseContact API request. Reverse email → LinkedIn profile lookup."""
+        endpoint = integration['endpoint']
+        headers = {'Authorization': f'Bearer {api_key}'}
+
+        email = inputs.get('email', '')
+        if not email:
+            raise IntegrationError("ReverseContact: email is required")
+
+        params = {'email': email}
+        logger.info(f"ReverseContact API call: GET {endpoint} | Email: {email[:4]}***")
+
+        try:
+            response = await self.client.get(endpoint, headers=headers, params=params)
+            if response.status_code == 429:
+                raise RateLimitError("Rate limited by ReverseContact")
+            if response.status_code in (401, 403):
+                raise IntegrationError(f"ReverseContact authentication failed ({response.status_code})")
+            if response.status_code == 404:
+                return {'error': 'No LinkedIn profile found for this email', 'email': email}
+            if response.status_code >= 400:
+                raise IntegrationError(f"ReverseContact API error: {response.status_code}")
+            result = response.json()
+            logger.info(f"ReverseContact: found profile for email")
+            return result
+        except httpx.TimeoutException:
+            raise IntegrationError("ReverseContact API request timed out")
+        except httpx.RequestError as e:
+            raise IntegrationError(f"ReverseContact API request failed: {str(e)}")
+
+    async def _execute_datagma(
+        self,
+        integration_key: str,
+        integration: Dict[str, Any],
+        inputs: Dict[str, str],
+        api_key: str
+    ) -> Dict[str, Any]:
+        """Execute a Datagma API request. Uses apiId query param auth. Input: LinkedIn URL or email."""
+        endpoint = integration['endpoint']
+
+        data_value = inputs.get('data', '')
+        if not data_value:
+            raise IntegrationError("Datagma: LinkedIn URL or email is required")
+
+        params = {'apiId': api_key, 'data': data_value}
+        logger.info(f"Datagma API call: GET {endpoint} | Data: {data_value[:40]}...")
+
+        try:
+            response = await self.client.get(endpoint, params=params)
+            if response.status_code == 429:
+                raise RateLimitError("Rate limited by Datagma")
+            if response.status_code in (401, 403):
+                raise IntegrationError(f"Datagma authentication failed ({response.status_code})")
+            if response.status_code == 404:
+                return {'error': 'Contact not found', 'data': data_value}
+            if response.status_code >= 400:
+                raise IntegrationError(f"Datagma API error: {response.status_code}")
+            result = response.json()
+            logger.info(f"Datagma: enrichment received")
+            return result
+        except httpx.TimeoutException:
+            raise IntegrationError("Datagma API request timed out")
+        except httpx.RequestError as e:
+            raise IntegrationError(f"Datagma API request failed: {str(e)}")
+
+    async def _execute_predictleads(
+        self,
+        integration_key: str,
+        integration: Dict[str, Any],
+        inputs: Dict[str, str],
+        api_key: str
+    ) -> Dict[str, Any]:
+        """Execute a PredictLeads API request. URL: /companies/{domain}/job_openings or /signals."""
+        base_endpoint = integration['endpoint']
+        url_suffix = integration.get('url_suffix', '')
+        headers = {'X-Api-Token': api_key}
+
+        domain = inputs.get('domain', '')
+        if not domain:
+            raise IntegrationError("PredictLeads: domain is required")
+        domain = domain.replace('https://', '').replace('http://', '').strip('/')
+        endpoint = f"{base_endpoint}{domain}{url_suffix}"
+
+        logger.info(f"PredictLeads API call: GET {endpoint}")
+
+        try:
+            response = await self.client.get(endpoint, headers=headers)
+            if response.status_code == 429:
+                raise RateLimitError("Rate limited by PredictLeads")
+            if response.status_code in (401, 403):
+                raise IntegrationError(f"PredictLeads authentication failed ({response.status_code})")
+            if response.status_code == 404:
+                return {'error': 'Company not found', 'domain': domain}
+            if response.status_code >= 400:
+                raise IntegrationError(f"PredictLeads API error: {response.status_code}")
+            result = response.json()
+            logger.info(f"PredictLeads: received signals for {domain}")
+            return result
+        except httpx.TimeoutException:
+            raise IntegrationError("PredictLeads API request timed out")
+        except httpx.RequestError as e:
+            raise IntegrationError(f"PredictLeads API request failed: {str(e)}")
+
+    async def _execute_brandfetch(
+        self,
+        integration_key: str,
+        integration: Dict[str, Any],
+        inputs: Dict[str, str],
+        api_key: str
+    ) -> Dict[str, Any]:
+        """Execute a BrandFetch API request. Domain appended to URL path. Returns logos, colors, fonts."""
+        base_endpoint = integration['endpoint']
+        headers = {'Authorization': f'Bearer {api_key}'}
+
+        domain = inputs.get('domain', '')
+        if not domain:
+            raise IntegrationError("BrandFetch: domain is required")
+        domain = domain.replace('https://', '').replace('http://', '').strip('/')
+        endpoint = f"{base_endpoint}{domain}"
+
+        logger.info(f"BrandFetch API call: GET {endpoint}")
+
+        try:
+            response = await self.client.get(endpoint, headers=headers)
+            if response.status_code == 429:
+                raise RateLimitError("Rate limited by BrandFetch")
+            if response.status_code in (401, 403):
+                raise IntegrationError(f"BrandFetch authentication failed ({response.status_code})")
+            if response.status_code == 404:
+                return {'error': 'Brand not found', 'domain': domain}
+            if response.status_code >= 400:
+                raise IntegrationError(f"BrandFetch API error: {response.status_code}")
+            result = response.json()
+            logger.info(f"BrandFetch: got brand assets for {domain}")
+            return result
+        except httpx.TimeoutException:
+            raise IntegrationError("BrandFetch API request timed out")
+        except httpx.RequestError as e:
+            raise IntegrationError(f"BrandFetch API request failed: {str(e)}")
+
+    async def _execute_proxycurl(
+        self,
+        integration_key: str,
+        integration: Dict[str, Any],
+        inputs: Dict[str, str],
+        api_key: str
+    ) -> Dict[str, Any]:
+        """Execute a Proxycurl API request. Bearer token auth. LinkedIn profile/company lookups."""
+        endpoint = integration['endpoint']
+        headers = {'Authorization': f'Bearer {api_key}'}
+
+        url_value = inputs.get('url', '')
+        if not url_value:
+            raise IntegrationError("Proxycurl: LinkedIn URL is required")
+
+        params = {'url': url_value}
+        logger.info(f"Proxycurl API call: GET {endpoint} | URL: {url_value[:60]}")
+
+        try:
+            response = await self.client.get(endpoint, headers=headers, params=params)
+            if response.status_code == 429:
+                raise RateLimitError(f"Rate limited by Proxycurl. Retry after {response.headers.get('Retry-After', '60')}s")
+            if response.status_code in (401, 403):
+                raise IntegrationError(f"Proxycurl authentication failed ({response.status_code})")
+            if response.status_code == 404:
+                return {'error': 'Profile not found', 'url': url_value}
+            if response.status_code >= 400:
+                raise IntegrationError(f"Proxycurl API error: {response.status_code}")
+            result = response.json()
+            logger.info(f"Proxycurl response received for {integration_key}")
+            return result
+        except httpx.TimeoutException:
+            raise IntegrationError("Proxycurl API request timed out")
+        except httpx.RequestError as e:
+            raise IntegrationError(f"Proxycurl API request failed: {str(e)}")
 
     async def _execute_humanlinker(
         self,

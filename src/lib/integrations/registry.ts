@@ -102,6 +102,46 @@ export const PROVIDERS: Record<string, IntegrationProvider> = {
     authType: 'api_key',
     authLabel: 'API Token',
   },
+  proxycurl: {
+    key: 'proxycurl',
+    name: 'Proxycurl',
+    description: 'LinkedIn profile and company data API — scrape LinkedIn legally at scale',
+    website: 'https://nubela.co/proxycurl',
+    authType: 'api_key',
+    authLabel: 'API Key (Bearer Token)',
+  },
+  brandfetch: {
+    key: 'brandfetch',
+    name: 'BrandFetch',
+    description: 'Company brand assets API — logos, colors, fonts, and banner images for any domain',
+    website: 'https://brandfetch.com',
+    authType: 'api_key',
+    authLabel: 'API Key (Bearer Token)',
+  },
+  predictleads: {
+    key: 'predictleads',
+    name: 'PredictLeads',
+    description: 'Company signals API — hiring intent, job postings, product launches, and growth signals',
+    website: 'https://predictleads.com',
+    authType: 'api_key',
+    authLabel: 'API Token',
+  },
+  datagma: {
+    key: 'datagma',
+    name: 'Datagma',
+    description: 'B2B enrichment with real-time data — job change detection, contact enrichment, waterfall',
+    website: 'https://datagma.com',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
+  reversecontact: {
+    key: 'reversecontact',
+    name: 'ReverseContact',
+    description: 'Reverse email lookup — find the LinkedIn profile behind any email address',
+    website: 'https://reversecontact.com',
+    authType: 'api_key',
+    authLabel: 'API Key (Bearer Token)',
+  },
   humanlinker: {
     key: 'humanlinker',
     name: 'Humanlinker',
@@ -737,6 +777,257 @@ export const INTEGRATIONS: IntegrationDefinition[] = [
       authHeader: 'oauth',
     },
     dynamicInputs: true, // Placeholders are extracted from template at runtime
+  },
+
+  // ============================================================================
+  // ReverseContact Integrations
+  // ============================================================================
+
+  // ReverseContact - Reverse Email Lookup
+  {
+    key: 'reversecontact.reverse_email_lookup',
+    providerKey: 'reversecontact',
+    actionKey: 'reverse_email_lookup',
+    name: 'Reverse Email → LinkedIn',
+    description: 'Find the LinkedIn profile associated with an email address',
+    tags: ['reverse email', 'linkedin', 'email lookup', 'enrichment', 'reversecontact'],
+    inputs: [
+      {
+        key: 'email',
+        label: 'Email Address',
+        description: 'The email address to look up',
+        required: true,
+        type: 'string',
+        placeholder: 'e.g., john@acme.com',
+      },
+    ],
+    output: {
+      primaryField: 'linkedin_url',
+      storeMode: 'full_object',
+    },
+    endpoint: {
+      method: 'GET',
+      url: 'https://api.reversecontact.com/enrichment',
+      authHeader: 'Authorization',
+    },
+    rateLimit: {
+      requestsPerSecond: 3,
+    },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // Datagma Integrations
+  // ============================================================================
+
+  // Datagma - Enrich Contact
+  {
+    key: 'datagma.enrich_contact',
+    providerKey: 'datagma',
+    actionKey: 'enrich_contact',
+    name: 'Enrich Contact',
+    description: 'Enrich a contact with real-time data — job title, company, job change detection, phone, and email',
+    tags: ['enrichment', 'contact', 'job change', 'B2B', 'datagma', 'waterfall', 'real-time'],
+    inputs: [
+      {
+        key: 'data',
+        label: 'LinkedIn URL or Email',
+        description: 'The LinkedIn profile URL or email address to enrich',
+        required: true,
+        type: 'string',
+        placeholder: 'e.g., https://linkedin.com/in/johndoe or john@acme.com',
+      },
+    ],
+    output: {
+      primaryField: 'full_name',
+      storeMode: 'full_object',
+    },
+    endpoint: {
+      method: 'GET',
+      url: 'https://gateway.datagma.net/api/ingress/v3/full',
+      authHeader: 'api_key',
+    },
+    rateLimit: {
+      requestsPerSecond: 2,
+    },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // PredictLeads Integrations
+  // ============================================================================
+
+  // PredictLeads - Get Hiring Signals
+  {
+    key: 'predictleads.get_hiring_signals',
+    providerKey: 'predictleads',
+    actionKey: 'get_hiring_signals',
+    name: 'Get Hiring Signals',
+    description: 'Find active job openings for a company — indicates growth, budget, and hiring intent',
+    tags: ['hiring', 'job postings', 'signals', 'intent', 'predictleads', 'growth', 'jobs'],
+    inputs: [
+      {
+        key: 'domain',
+        label: 'Company Domain',
+        description: 'The company domain to check for job openings',
+        required: true,
+        type: 'string',
+        placeholder: 'e.g., stripe.com',
+      },
+    ],
+    output: {
+      primaryField: 'job_openings',
+      storeMode: 'full_object',
+    },
+    endpoint: {
+      method: 'GET',
+      url: 'https://predictleads.com/api/v2/companies/',
+      authHeader: 'X-Api-Token',
+    },
+    rateLimit: {
+      requestsPerSecond: 2,
+    },
+    creditCost: 1,
+  },
+
+  // PredictLeads - Get Company Signals
+  {
+    key: 'predictleads.get_company_signals',
+    providerKey: 'predictleads',
+    actionKey: 'get_company_signals',
+    name: 'Get Company Signals',
+    description: 'Get growth signals for a company — product launches, partnerships, funding, tech adoption',
+    tags: ['signals', 'growth', 'funding', 'product launch', 'predictleads', 'intent data'],
+    inputs: [
+      {
+        key: 'domain',
+        label: 'Company Domain',
+        description: 'The company domain to get signals for',
+        required: true,
+        type: 'string',
+        placeholder: 'e.g., stripe.com',
+      },
+    ],
+    output: {
+      primaryField: 'signals',
+      storeMode: 'full_object',
+    },
+    endpoint: {
+      method: 'GET',
+      url: 'https://predictleads.com/api/v2/companies/',
+      authHeader: 'X-Api-Token',
+    },
+    rateLimit: {
+      requestsPerSecond: 2,
+    },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // BrandFetch Integrations
+  // ============================================================================
+
+  // BrandFetch - Get Brand Assets
+  {
+    key: 'brandfetch.get_brand_assets',
+    providerKey: 'brandfetch',
+    actionKey: 'get_brand_assets',
+    name: 'Get Brand Assets',
+    description: 'Get company logos, colors, fonts, and banner images from any domain — perfect for presentations and outreach',
+    tags: ['brand', 'logo', 'colors', 'fonts', 'design', 'brandfetch', 'company', 'visual'],
+    inputs: [
+      {
+        key: 'domain',
+        label: 'Company Domain',
+        description: 'The company domain to fetch brand assets for',
+        required: true,
+        type: 'string',
+        placeholder: 'e.g., stripe.com',
+      },
+    ],
+    output: {
+      primaryField: 'name',
+      storeMode: 'full_object',
+    },
+    endpoint: {
+      method: 'GET',
+      url: 'https://api.brandfetch.io/v2/brands/',
+      authHeader: 'Authorization',
+    },
+    rateLimit: {
+      requestsPerSecond: 5,
+    },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // Proxycurl Integrations
+  // ============================================================================
+
+  // Proxycurl - Get LinkedIn Profile
+  {
+    key: 'proxycurl.get_profile',
+    providerKey: 'proxycurl',
+    actionKey: 'get_profile',
+    name: 'Get LinkedIn Profile',
+    description: 'Scrape a LinkedIn profile — get name, headline, experience, education, skills, and more',
+    tags: ['linkedin', 'profile', 'scraping', 'enrichment', 'proxycurl', 'experience', 'skills'],
+    inputs: [
+      {
+        key: 'url',
+        label: 'LinkedIn Profile URL',
+        description: 'The LinkedIn profile URL to scrape',
+        required: true,
+        type: 'url',
+        placeholder: 'e.g., https://linkedin.com/in/johndoe',
+      },
+    ],
+    output: {
+      primaryField: 'full_name',
+      storeMode: 'full_object',
+    },
+    endpoint: {
+      method: 'GET',
+      url: 'https://nubela.co/proxycurl/api/v2/linkedin',
+      authHeader: 'Authorization',
+    },
+    rateLimit: {
+      requestsPerSecond: 2,
+    },
+    creditCost: 1,
+  },
+
+  // Proxycurl - Get LinkedIn Company
+  {
+    key: 'proxycurl.get_company',
+    providerKey: 'proxycurl',
+    actionKey: 'get_company',
+    name: 'Get LinkedIn Company',
+    description: 'Scrape a LinkedIn company page — get size, industry, specialties, funding, and more',
+    tags: ['linkedin', 'company', 'scraping', 'enrichment', 'proxycurl', 'industry', 'funding'],
+    inputs: [
+      {
+        key: 'url',
+        label: 'LinkedIn Company URL',
+        description: 'The LinkedIn company page URL to scrape',
+        required: true,
+        type: 'url',
+        placeholder: 'e.g., https://linkedin.com/company/google',
+      },
+    ],
+    output: {
+      primaryField: 'name',
+      storeMode: 'full_object',
+    },
+    endpoint: {
+      method: 'GET',
+      url: 'https://nubela.co/proxycurl/api/linkedin/company',
+      authHeader: 'Authorization',
+    },
+    rateLimit: {
+      requestsPerSecond: 2,
+    },
+    creditCost: 1,
   },
 
   // ============================================================================
