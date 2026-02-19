@@ -502,6 +502,30 @@ export const PROVIDERS: Record<string, IntegrationProvider> = {
     authType: 'api_key',
     authLabel: 'API Key',
   },
+  g2: {
+    key: 'g2',
+    name: 'G2',
+    description: 'Software review data + ratings — the #1 B2B software review platform',
+    website: 'https://g2.com',
+    authType: 'api_key',
+    authLabel: 'API Token',
+  },
+  trustpilot: {
+    key: 'trustpilot',
+    name: 'Trustpilot',
+    description: 'Business review data — ratings, reviews, trust scores for any company',
+    website: 'https://trustpilot.com',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
+  birdeye: {
+    key: 'birdeye',
+    name: 'Birdeye',
+    description: 'Review aggregation from 200+ sites — Google, Yelp, Facebook, and more',
+    website: 'https://birdeye.com',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
   reversecontact: {
     key: 'reversecontact',
     name: 'ReverseContact',
@@ -2392,6 +2416,63 @@ export const INTEGRATIONS: IntegrationDefinition[] = [
     output: { primaryField: 'status', storeMode: 'full_object' },
     endpoint: { method: 'GET', url: 'https://bpi.briteverify.com/api/public/v1/fullverify', authHeader: 'ApiKey' },
     rateLimit: { requestsPerSecond: 10 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // G2 Integrations
+  // ============================================================================
+
+  {
+    key: 'g2.get_company_reviews',
+    providerKey: 'g2',
+    actionKey: 'get_company_reviews',
+    name: 'Get Company Reviews',
+    description: 'Get G2 review data — ratings, review count, satisfaction score for a software product',
+    tags: ['reviews', 'G2', 'ratings', 'software', 'social proof', 'competitive'],
+    inputs: [{ key: 'product_name', label: 'Product Name', description: 'Name of the software product on G2', required: true, type: 'string', placeholder: 'e.g., Salesforce' }],
+    output: { primaryField: 'overall_rating', storeMode: 'full_object' },
+    endpoint: { method: 'GET', url: 'https://data.g2.com/api/v1/products', authHeader: 'Authorization' },
+    rateLimit: { requestsPerSecond: 2 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // Trustpilot Integrations
+  // ============================================================================
+
+  {
+    key: 'trustpilot.get_business_reviews',
+    providerKey: 'trustpilot',
+    actionKey: 'get_business_reviews',
+    name: 'Get Business Reviews',
+    description: 'Get Trustpilot review data — trust score, review count, recent reviews for any business',
+    tags: ['reviews', 'trustpilot', 'ratings', 'trust score', 'reputation'],
+    inputs: [{ key: 'domain', label: 'Business Domain', description: 'The business website domain', required: true, type: 'string', placeholder: 'e.g., stripe.com' }],
+    output: { primaryField: 'score', storeMode: 'full_object' },
+    endpoint: { method: 'GET', url: 'https://api.trustpilot.com/v1/business-units/find', authHeader: 'apikey' },
+    rateLimit: { requestsPerSecond: 3 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // Birdeye Integrations
+  // ============================================================================
+
+  {
+    key: 'birdeye.get_reviews',
+    providerKey: 'birdeye',
+    actionKey: 'get_reviews',
+    name: 'Get Reviews',
+    description: 'Aggregate reviews from 200+ sites — Google, Yelp, Facebook, and more',
+    tags: ['reviews', 'birdeye', 'aggregation', 'Google', 'Yelp', 'reputation'],
+    inputs: [
+      { key: 'business_id', label: 'Business ID', description: 'Birdeye business ID', required: true, type: 'string', placeholder: 'e.g., 12345' },
+      { key: 'source', label: 'Review Source', description: 'Filter by source (google, yelp, facebook, all)', required: false, type: 'string', placeholder: 'e.g., google' },
+    ],
+    output: { primaryField: 'reviews', storeMode: 'full_object' },
+    endpoint: { method: 'GET', url: 'https://api.birdeye.com/resources/v1/review/businessId/', authHeader: 'api_key' },
+    rateLimit: { requestsPerSecond: 3 },
     creditCost: 1,
   },
 

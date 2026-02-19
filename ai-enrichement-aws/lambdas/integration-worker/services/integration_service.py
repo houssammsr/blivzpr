@@ -630,6 +630,30 @@ INTEGRATIONS = {
         'auth_header': 'ApiKey',
         'input_keys': ['email'],
     },
+    # G2 integrations
+    'g2.get_company_reviews': {
+        'endpoint': 'https://data.g2.com/api/v1/products',
+        'method': 'GET',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['product_name'],
+    },
+    # Trustpilot integrations
+    'trustpilot.get_business_reviews': {
+        'endpoint': 'https://api.trustpilot.com/v1/business-units/find',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'apikey',
+        'input_keys': ['domain'],
+    },
+    # Birdeye integrations
+    'birdeye.get_reviews': {
+        'endpoint': 'https://api.birdeye.com/resources/v1/review/businessId/',
+        'method': 'GET',
+        'auth_type': 'header',
+        'auth_header': 'api_key',
+        'input_keys': ['business_id', 'source'],
+    },
     # ReverseContact integrations
     'reversecontact.reverse_email_lookup': {
         'endpoint': 'https://api.reversecontact.com/enrichment',
@@ -1073,6 +1097,15 @@ class IntegrationService:
                 integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
         elif provider == 'briteverify':
             return await self._execute_briteverify(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'g2':
+            return await self._execute_g2(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'trustpilot':
+            return await self._execute_trustpilot(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'birdeye':
+            return await self._execute_birdeye(
                 integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
         elif provider == 'reversecontact':
             return await self._execute_reversecontact(
@@ -2452,6 +2485,58 @@ class IntegrationService:
             return response.json()
         except httpx.TimeoutException: raise IntegrationError("BriteVerify timed out")
         except httpx.RequestError as e: raise IntegrationError(f"BriteVerify failed: {str(e)}")
+
+    async def _execute_g2(self, integration_key, integration, inputs, api_key):
+        """G2: software review data and ratings."""
+        endpoint = integration['endpoint']
+        headers = {'Authorization': f'Token token={api_key}'}
+        product_name = inputs.get('product_name', '')
+        if not product_name: raise IntegrationError("G2: product_name is required")
+        params = {'filter[name]': product_name}
+        logger.info(f"G2 call: GET {endpoint} | product={product_name}")
+        try:
+            response = await self.client.get(endpoint, headers=headers, params=params)
+            if response.status_code == 429: raise RateLimitError("Rate limited by G2")
+            if response.status_code in (401, 403): raise IntegrationError(f"G2 auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"G2 error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("G2 timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"G2 failed: {str(e)}")
+
+    async def _execute_trustpilot(self, integration_key, integration, inputs, api_key):
+        """Trustpilot: business review data. Auth via apikey query param."""
+        endpoint = integration['endpoint']
+        domain = inputs.get('domain', '').replace('https://', '').replace('http://', '').strip('/')
+        if not domain: raise IntegrationError("Trustpilot: domain is required")
+        params = {'apikey': api_key, 'name': domain}
+        logger.info(f"Trustpilot call: GET {endpoint} | domain={domain}")
+        try:
+            response = await self.client.get(endpoint, params=params)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Trustpilot")
+            if response.status_code in (401, 403): raise IntegrationError(f"Trustpilot auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Trustpilot error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Trustpilot timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Trustpilot failed: {str(e)}")
+
+    async def _execute_birdeye(self, integration_key, integration, inputs, api_key):
+        """Birdeye: review aggregation from 200+ sites."""
+        base_endpoint = integration['endpoint']
+        business_id = inputs.get('business_id', '')
+        if not business_id: raise IntegrationError("Birdeye: business_id is required")
+        endpoint = f"{base_endpoint}{business_id}"
+        headers = {'api_key': api_key}
+        params = {}
+        if inputs.get('source'): params['sindex'] = inputs['source']
+        logger.info(f"Birdeye call: GET {endpoint}")
+        try:
+            response = await self.client.get(endpoint, headers=headers, params=params)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Birdeye")
+            if response.status_code in (401, 403): raise IntegrationError(f"Birdeye auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Birdeye error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Birdeye timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Birdeye failed: {str(e)}")
 
     async def _execute_reversecontact(
         self,
