@@ -134,6 +134,14 @@ export const PROVIDERS: Record<string, IntegrationProvider> = {
     authType: 'api_key',
     authLabel: 'API Key',
   },
+  reversecontact: {
+    key: 'reversecontact',
+    name: 'ReverseContact',
+    description: 'Reverse email lookup — find the LinkedIn profile behind any email address',
+    website: 'https://reversecontact.com',
+    authType: 'api_key',
+    authLabel: 'API Key (Bearer Token)',
+  },
   humanlinker: {
     key: 'humanlinker',
     name: 'Humanlinker',
@@ -769,6 +777,43 @@ export const INTEGRATIONS: IntegrationDefinition[] = [
       authHeader: 'oauth',
     },
     dynamicInputs: true, // Placeholders are extracted from template at runtime
+  },
+
+  // ============================================================================
+  // ReverseContact Integrations
+  // ============================================================================
+
+  // ReverseContact - Reverse Email Lookup
+  {
+    key: 'reversecontact.reverse_email_lookup',
+    providerKey: 'reversecontact',
+    actionKey: 'reverse_email_lookup',
+    name: 'Reverse Email → LinkedIn',
+    description: 'Find the LinkedIn profile associated with an email address',
+    tags: ['reverse email', 'linkedin', 'email lookup', 'enrichment', 'reversecontact'],
+    inputs: [
+      {
+        key: 'email',
+        label: 'Email Address',
+        description: 'The email address to look up',
+        required: true,
+        type: 'string',
+        placeholder: 'e.g., john@acme.com',
+      },
+    ],
+    output: {
+      primaryField: 'linkedin_url',
+      storeMode: 'full_object',
+    },
+    endpoint: {
+      method: 'GET',
+      url: 'https://api.reversecontact.com/enrichment',
+      authHeader: 'Authorization',
+    },
+    rateLimit: {
+      requestsPerSecond: 3,
+    },
+    creditCost: 1,
   },
 
   // ============================================================================

@@ -116,6 +116,14 @@ INTEGRATIONS = {
         'auth_prefix': 'Bearer ',
         'input_keys': ['domain'],
     },
+    # ReverseContact integrations
+    'reversecontact.reverse_email_lookup': {
+        'endpoint': 'https://api.reversecontact.com/enrichment',
+        'method': 'GET',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['email'],
+    },
     # Datagma integrations
     'datagma.enrich_contact': {
         'endpoint': 'https://gateway.datagma.net/api/ingress/v3/full',
@@ -409,6 +417,13 @@ class IntegrationService:
             )
         elif provider == 'companyenrich':
             return await self._execute_companyenrich(
+                integration_key=integration_key,
+                integration=integration,
+                inputs=resolved_inputs,
+                api_key=api_key
+            )
+        elif provider == 'reversecontact':
+            return await self._execute_reversecontact(
                 integration_key=integration_key,
                 integration=integration,
                 inputs=resolved_inputs,
@@ -804,6 +819,42 @@ class IntegrationService:
             raise IntegrationError("CompanyEnrich API request timed out")
         except httpx.RequestError as e:
             raise IntegrationError(f"CompanyEnrich API request failed: {str(e)}")
+
+    async def _execute_reversecontact(
+        self,
+        integration_key: str,
+        integration: Dict[str, Any],
+        inputs: Dict[str, str],
+        api_key: str
+    ) -> Dict[str, Any]:
+        """Execute a ReverseContact API request. Reverse email → LinkedIn profile lookup."""
+        endpoint = integration['endpoint']
+        headers = {'Authorization': f'Bearer {api_key}'}
+
+        email = inputs.get('email', '')
+        if not email:
+            raise IntegrationError("ReverseContact: email is required")
+
+        params = {'email': email}
+        logger.info(f"ReverseContact API call: GET {endpoint} | Email: {email[:4]}***")
+
+        try:
+            response = await self.client.get(endpoint, headers=headers, params=params)
+            if response.status_code == 429:
+                raise RateLimitError("Rate limited by ReverseContact")
+            if response.status_code in (401, 403):
+                raise IntegrationError(f"ReverseContact authentication failed ({response.status_code})")
+            if response.status_code == 404:
+                return {'error': 'No LinkedIn profile found for this email', 'email': email}
+            if response.status_code >= 400:
+                raise IntegrationError(f"ReverseContact API error: {response.status_code}")
+            result = response.json()
+            logger.info(f"ReverseContact: found profile for email")
+            return result
+        except httpx.TimeoutException:
+            raise IntegrationError("ReverseContact API request timed out")
+        except httpx.RequestError as e:
+            raise IntegrationError(f"ReverseContact API request failed: {str(e)}")
 
     async def _execute_datagma(
         self,
