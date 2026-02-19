@@ -116,6 +116,28 @@ INTEGRATIONS = {
         'auth_prefix': 'Bearer ',
         'input_keys': ['domain'],
     },
+    # Piloterr integrations
+    'piloterr.email_finder': {
+        'endpoint': 'https://piloterr.com/api/v2/email/finder',
+        'method': 'GET',
+        'auth_type': 'header',
+        'auth_header': 'x-api-key',
+        'input_keys': ['query', 'company_domain', 'company_name'],
+    },
+    'piloterr.linkedin_profile': {
+        'endpoint': 'https://piloterr.com/api/v2/linkedin/profile',
+        'method': 'GET',
+        'auth_type': 'header',
+        'auth_header': 'x-api-key',
+        'input_keys': ['query'],
+    },
+    'piloterr.linkedin_company': {
+        'endpoint': 'https://piloterr.com/api/v2/linkedin/company',
+        'method': 'GET',
+        'auth_type': 'header',
+        'auth_header': 'x-api-key',
+        'input_keys': ['query'],
+    },
     # Google Slides integrations
     'google_slides.create_presentation': {
         'provider': 'google_slides',
@@ -282,6 +304,13 @@ class IntegrationService:
             )
         elif provider == 'companyenrich':
             return await self._execute_companyenrich(
+                integration_key=integration_key,
+                integration=integration,
+                inputs=resolved_inputs,
+                api_key=api_key
+            )
+        elif provider == 'piloterr':
+            return await self._execute_piloterr(
                 integration_key=integration_key,
                 integration=integration,
                 inputs=resolved_inputs,
@@ -607,6 +636,81 @@ class IntegrationService:
             raise IntegrationError("CompanyEnrich API request timed out")
         except httpx.RequestError as e:
             raise IntegrationError(f"CompanyEnrich API request failed: {str(e)}")
+
+    async def _execute_piloterr(
+        self,
+        integration_key: str,
+        integration: Dict[str, Any],
+        inputs: Dict[str, str],
+        api_key: str
+    ) -> Dict[str, Any]:
+        """
+        Execute a Piloterr API request.
+        Piloterr uses x-api-key header authentication.
+        All endpoints use GET with query parameters.
+        """
+        endpoint = integration['endpoint']
+
+        headers = {
+            'x-api-key': api_key,
+            'Content-Type': 'application/json',
+        }
+
+        # Build query params from inputs, only include non-empty values
+        params = {}
+        for key in integration['input_keys']:
+            value = inputs.get(key, '')
+            if value:
+                params[key] = value
+
+        logger.info(f"Piloterr API call: GET {endpoint}")
+        logger.info(f"Integration: {integration_key}, params: {list(params.keys())}")
+
+        try:
+            response = await self.client.get(
+                endpoint,
+                headers=headers,
+                params=params
+            )
+
+            # Check for rate limiting
+            if response.status_code == 429:
+                retry_after = response.headers.get('Retry-After', '60')
+                raise RateLimitError(f"Rate limited by Piloterr. Retry after {retry_after}s")
+
+            # Check for auth errors
+            if response.status_code in (401, 403):
+                logger.error(f"Piloterr auth error: {response.status_code}")
+                raise IntegrationError(f"Piloterr authentication failed ({response.status_code}). Check your API key.")
+
+            # Check for not found
+            if response.status_code == 404:
+                logger.info(f"Piloterr: not found for {integration_key}")
+                return {'error': 'Not found', 'query': params.get('query', '')}
+
+            # Check for other errors
+            if response.status_code >= 400:
+                error_text = response.text[:500]
+                logger.error(f"Piloterr API error: {response.status_code} - {error_text}")
+                raise IntegrationError(f"Piloterr API error: {response.status_code}")
+
+            # Parse response
+            result = response.json()
+
+            # Check for API-level errors
+            if isinstance(result, dict) and result.get('error'):
+                error_msg = result.get('error', 'Unknown error')
+                logger.error(f"Piloterr API returned error: {error_msg}")
+                raise IntegrationError(f"Piloterr error: {error_msg}")
+
+            logger.info(f"Piloterr response received for {integration_key}")
+
+            return result
+
+        except httpx.TimeoutException:
+            raise IntegrationError("Piloterr API request timed out")
+        except httpx.RequestError as e:
+            raise IntegrationError(f"Piloterr API request failed: {str(e)}")
 
     async def _execute_google_slides(
         self,
