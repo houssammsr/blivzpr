@@ -4,9 +4,9 @@ import Footer from '@/components/landing/footer';
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'BlivzList - Clay, Free and Opensource',
+  title: 'blivz - Data Enrichment & Prospecting Platform',
   description:
-    'Clay, Free and Opensource. Build AI-powered web apps with seamless integrations.',
+    'blivz is a data enrichment and prospecting platform for Go-To-Market teams. Upload your data, enrich it with AI-powered agents and 75+ data providers, and act on it.',
 };
 
 export default function LandingPage() {
