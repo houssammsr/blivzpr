@@ -116,6 +116,140 @@ INTEGRATIONS = {
         'auth_prefix': 'Bearer ',
         'input_keys': ['domain'],
     },
+    # TheCompaniesAPI integrations
+    'thecompaniesapi.enrich_company': {
+        'endpoint': 'https://api.thecompaniesapi.com/v1/companies',
+        'method': 'GET',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['domain'],
+    },
+    # SimilarTech integrations
+    'similartech.get_technologies': {
+        'endpoint': 'https://api.similartech.com/v1/site/',
+        'method': 'GET',
+        'auth_type': 'header',
+        'auth_header': 'x-api-key',
+        'input_keys': ['domain'],
+        'url_append_input': 'domain',
+        'url_suffix': '/technologies',
+    },
+    # Diffbot integrations
+    'diffbot.enhance_company': {
+        'endpoint': 'https://kg.diffbot.com/kg/v3/enhance',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'token',
+        'input_keys': ['domain'],
+    },
+    'diffbot.extract_article': {
+        'endpoint': 'https://api.diffbot.com/v3/article',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'token',
+        'input_keys': ['url'],
+    },
+    # IPQualityScore integrations
+    'ipqualityscore.phone_fraud_score': {
+        'endpoint': 'https://ipqualityscore.com/api/json/phone/',
+        'method': 'GET',
+        'auth_type': 'url_path',
+        'input_keys': ['phone'],
+    },
+    'ipqualityscore.email_fraud_score': {
+        'endpoint': 'https://ipqualityscore.com/api/json/email/',
+        'method': 'GET',
+        'auth_type': 'url_path',
+        'input_keys': ['email'],
+    },
+    # Sendspark integrations
+    'sendspark.create_video': {
+        'endpoint': 'https://api.sendspark.com/v1/videos/personalize',
+        'method': 'POST',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['first_name', 'company_name', 'template_id'],
+    },
+    # ScrapingBee integrations
+    'scrapingbee.scrape_url': {
+        'endpoint': 'https://app.scrapingbee.com/api/v1/',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'api_key',
+        'input_keys': ['url'],
+    },
+    # Apify integrations
+    'apify.google_maps_scraper': {
+        'endpoint': 'https://api.apify.com/v2/acts/nwua9Gu5YrADL7ZDj/runs',
+        'method': 'POST',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['search_query'],
+    },
+    # ScrapingDog integrations
+    'scrapingdog.scrape_url': {
+        'endpoint': 'https://api.scrapingdog.com/scrape',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'api_key',
+        'input_keys': ['url'],
+    },
+    'scrapingdog.google_search': {
+        'endpoint': 'https://api.scrapingdog.com/google',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'api_key',
+        'input_keys': ['query'],
+    },
+    # MailReach integrations
+    'mailreach.check_deliverability': {
+        'endpoint': 'https://api.mailreach.co/api/v1/email/check',
+        'method': 'POST',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['email'],
+    },
+    # Clearout integrations
+    'clearout.verify_email': {
+        'endpoint': 'https://api.clearout.io/v2/email_verify/instant',
+        'method': 'POST',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['email'],
+    },
+    # Emailrep integrations
+    'emailrep.check_reputation': {
+        'endpoint': 'https://emailrep.io/',
+        'method': 'GET',
+        'auth_type': 'header',
+        'auth_header': 'Key',
+        'input_keys': ['email'],
+        'url_append_input': 'email',
+    },
+    # Enrow integrations
+    'enrow.find_email': {
+        'endpoint': 'https://api.enrow.io/v1/find-email',
+        'method': 'POST',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['first_name', 'last_name', 'domain'],
+    },
+    # FindyMail integrations
+    'findymail.find_email': {
+        'endpoint': 'https://app.findymail.com/api/search/name',
+        'method': 'POST',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['first_name', 'last_name', 'domain'],
+    },
+    # Dropcontact integrations
+    'dropcontact.enrich_contact': {
+        'endpoint': 'https://api.dropcontact.io/batch',
+        'method': 'POST',
+        'auth_type': 'header',
+        'auth_header': 'X-Access-Token',
+        'input_keys': ['first_name', 'last_name', 'company'],
+    },
     # ReverseContact integrations
     'reversecontact.reverse_email_lookup': {
         'endpoint': 'https://api.reversecontact.com/enrichment',
@@ -422,6 +556,48 @@ class IntegrationService:
                 inputs=resolved_inputs,
                 api_key=api_key
             )
+        elif provider == 'thecompaniesapi':
+            return await self._execute_thecompaniesapi(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'similartech':
+            return await self._execute_similartech(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'diffbot':
+            return await self._execute_diffbot(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'ipqualityscore':
+            return await self._execute_ipqualityscore(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'sendspark':
+            return await self._execute_sendspark(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'scrapingbee':
+            return await self._execute_scrapingbee(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'apify':
+            return await self._execute_apify(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'scrapingdog':
+            return await self._execute_scrapingdog(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'mailreach':
+            return await self._execute_mailreach(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'clearout':
+            return await self._execute_clearout(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'emailrep':
+            return await self._execute_emailrep(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'enrow':
+            return await self._execute_enrow(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'findymail':
+            return await self._execute_findymail(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'dropcontact':
+            return await self._execute_dropcontact(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
         elif provider == 'reversecontact':
             return await self._execute_reversecontact(
                 integration_key=integration_key,
@@ -819,6 +995,296 @@ class IntegrationService:
             raise IntegrationError("CompanyEnrich API request timed out")
         except httpx.RequestError as e:
             raise IntegrationError(f"CompanyEnrich API request failed: {str(e)}")
+
+    async def _execute_thecompaniesapi(self, integration_key, integration, inputs, api_key):
+        """TheCompaniesAPI: company data + tech stack from domain."""
+        endpoint = integration['endpoint']
+        headers = {'Authorization': f'Bearer {api_key}'}
+        domain = inputs.get('domain', '')
+        if not domain:
+            raise IntegrationError("TheCompaniesAPI: domain is required")
+        domain = domain.replace('https://', '').replace('http://', '').strip('/')
+        params = {'domain': domain}
+        logger.info(f"TheCompaniesAPI call: {endpoint} | domain={domain}")
+        try:
+            response = await self.client.get(endpoint, headers=headers, params=params)
+            if response.status_code == 429: raise RateLimitError("Rate limited by TheCompaniesAPI")
+            if response.status_code in (401, 403): raise IntegrationError(f"TheCompaniesAPI auth failed ({response.status_code})")
+            if response.status_code == 404: return {'error': 'Company not found', 'domain': domain}
+            if response.status_code >= 400: raise IntegrationError(f"TheCompaniesAPI error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("TheCompaniesAPI timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"TheCompaniesAPI failed: {str(e)}")
+
+    async def _execute_similartech(self, integration_key, integration, inputs, api_key):
+        """SimilarTech: technology tracking. URL = /site/{domain}/technologies."""
+        base_endpoint = integration['endpoint']
+        url_suffix = integration.get('url_suffix', '')
+        headers = {'x-api-key': api_key}
+        domain = inputs.get('domain', '')
+        if not domain:
+            raise IntegrationError("SimilarTech: domain is required")
+        domain = domain.replace('https://', '').replace('http://', '').strip('/')
+        endpoint = f"{base_endpoint}{domain}{url_suffix}"
+        logger.info(f"SimilarTech call: GET {endpoint}")
+        try:
+            response = await self.client.get(endpoint, headers=headers)
+            if response.status_code == 429: raise RateLimitError("Rate limited by SimilarTech")
+            if response.status_code in (401, 403): raise IntegrationError(f"SimilarTech auth failed ({response.status_code})")
+            if response.status_code == 404: return {'error': 'Domain not found', 'domain': domain}
+            if response.status_code >= 400: raise IntegrationError(f"SimilarTech error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("SimilarTech timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"SimilarTech failed: {str(e)}")
+
+    async def _execute_diffbot(self, integration_key, integration, inputs, api_key):
+        """Diffbot: Knowledge Graph enhance or article extraction. Auth via token query param."""
+        endpoint = integration['endpoint']
+        params = {'token': api_key}
+        if 'enhance' in integration_key:
+            domain = inputs.get('domain', '')
+            if not domain: raise IntegrationError("Diffbot: domain is required")
+            domain = domain.replace('https://', '').replace('http://', '').strip('/')
+            params['type'] = 'Organization'
+            params['url'] = f'https://{domain}'
+        else:
+            url = inputs.get('url', '')
+            if not url: raise IntegrationError("Diffbot: URL is required")
+            params['url'] = url
+        logger.info(f"Diffbot call: GET {endpoint}")
+        try:
+            response = await self.client.get(endpoint, params=params)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Diffbot")
+            if response.status_code in (401, 403): raise IntegrationError(f"Diffbot auth failed ({response.status_code})")
+            if response.status_code == 404: return {'error': 'Not found', 'inputs': inputs}
+            if response.status_code >= 400: raise IntegrationError(f"Diffbot error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Diffbot timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Diffbot failed: {str(e)}")
+
+    async def _execute_ipqualityscore(self, integration_key, integration, inputs, api_key):
+        """IPQualityScore: fraud scoring. URL = /api/json/{type}/{api_key}/{value}."""
+        base_endpoint = integration['endpoint']
+        if 'phone' in integration_key:
+            value = inputs.get('phone', '').replace(' ', '').replace('-', '').replace('+', '')
+            if not value: raise IntegrationError("IPQualityScore: phone is required")
+        else:
+            value = inputs.get('email', '')
+            if not value: raise IntegrationError("IPQualityScore: email is required")
+        endpoint = f"{base_endpoint}{api_key}/{value}"
+        logger.info(f"IPQualityScore call: GET (fraud score)")
+        try:
+            response = await self.client.get(endpoint)
+            if response.status_code == 429: raise RateLimitError("Rate limited by IPQualityScore")
+            if response.status_code in (401, 403): raise IntegrationError(f"IPQualityScore auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"IPQualityScore error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("IPQualityScore timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"IPQualityScore failed: {str(e)}")
+
+    async def _execute_sendspark(self, integration_key, integration, inputs, api_key):
+        """Sendspark: personalized video creation."""
+        endpoint = integration['endpoint']
+        headers = {'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'}
+        first_name = inputs.get('first_name', '')
+        if not first_name: raise IntegrationError("Sendspark: first_name is required")
+        template_id = inputs.get('template_id', '')
+        if not template_id: raise IntegrationError("Sendspark: template_id is required")
+        payload = {'template_id': template_id, 'personalisation': {'first_name': first_name}}
+        company = inputs.get('company_name', '')
+        if company: payload['personalisation']['company_name'] = company
+        logger.info(f"Sendspark call: POST {endpoint}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Sendspark")
+            if response.status_code in (401, 403): raise IntegrationError(f"Sendspark auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Sendspark error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Sendspark timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Sendspark failed: {str(e)}")
+
+    async def _execute_scrapingbee(self, integration_key, integration, inputs, api_key):
+        """ScrapingBee: web scraping with JS rendering. Auth via api_key query param."""
+        endpoint = integration['endpoint']
+        url = inputs.get('url', '')
+        if not url: raise IntegrationError("ScrapingBee: URL is required")
+        params = {'api_key': api_key, 'url': url, 'render_js': 'true'}
+        logger.info(f"ScrapingBee call: GET {endpoint} | URL: {url[:60]}")
+        try:
+            response = await self.client.get(endpoint, params=params, timeout=60.0)
+            if response.status_code == 429: raise RateLimitError("Rate limited by ScrapingBee")
+            if response.status_code in (401, 403): raise IntegrationError(f"ScrapingBee auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"ScrapingBee error: {response.status_code}")
+            # ScrapingBee returns HTML by default
+            content_type = response.headers.get('content-type', '')
+            if 'json' in content_type:
+                return response.json()
+            return {'body': response.text[:10000], 'url': url, 'status_code': response.status_code}
+        except httpx.TimeoutException: raise IntegrationError("ScrapingBee timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"ScrapingBee failed: {str(e)}")
+
+    async def _execute_apify(self, integration_key, integration, inputs, api_key):
+        """Apify: run a scraping actor (e.g. Google Maps)."""
+        endpoint = integration['endpoint']
+        headers = {'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'}
+        search_query = inputs.get('search_query', '')
+        if not search_query: raise IntegrationError("Apify: search_query is required")
+        payload = {'searchStringsArray': [search_query], 'maxCrawledPlacesPerSearch': 20}
+        logger.info(f"Apify call: POST {endpoint} | query: {search_query[:50]}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload, params={'waitForFinish': 120})
+            if response.status_code == 429: raise RateLimitError("Rate limited by Apify")
+            if response.status_code in (401, 403): raise IntegrationError(f"Apify auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Apify error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Apify timed out (scraping can take a while)")
+        except httpx.RequestError as e: raise IntegrationError(f"Apify failed: {str(e)}")
+
+    async def _execute_scrapingdog(self, integration_key, integration, inputs, api_key):
+        """ScrapingDog: web scraping or Google SERP. Auth via api_key query param."""
+        endpoint = integration['endpoint']
+        params = {'api_key': api_key}
+        if 'google' in integration_key:
+            query = inputs.get('query', '')
+            if not query: raise IntegrationError("ScrapingDog: query is required")
+            params['query'] = query
+        else:
+            url = inputs.get('url', '')
+            if not url: raise IntegrationError("ScrapingDog: URL is required")
+            params['url'] = url
+            params['dynamic'] = 'true'
+        logger.info(f"ScrapingDog call: GET {endpoint}")
+        try:
+            response = await self.client.get(endpoint, params=params)
+            if response.status_code == 429: raise RateLimitError("Rate limited by ScrapingDog")
+            if response.status_code in (401, 403): raise IntegrationError(f"ScrapingDog auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"ScrapingDog error: {response.status_code}")
+            content_type = response.headers.get('content-type', '')
+            if 'json' in content_type:
+                return response.json()
+            return {'body': response.text[:10000], 'status_code': response.status_code}
+        except httpx.TimeoutException: raise IntegrationError("ScrapingDog timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"ScrapingDog failed: {str(e)}")
+
+    async def _execute_mailreach(self, integration_key, integration, inputs, api_key):
+        """MailReach: email deliverability score."""
+        endpoint = integration['endpoint']
+        headers = {'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'}
+        email = inputs.get('email', '')
+        if not email: raise IntegrationError("MailReach: email is required")
+        payload = {'email': email}
+        logger.info(f"MailReach call: POST {endpoint} | email: {email[:4]}***")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by MailReach")
+            if response.status_code in (401, 403): raise IntegrationError(f"MailReach auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"MailReach error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("MailReach timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"MailReach failed: {str(e)}")
+
+    async def _execute_clearout(self, integration_key, integration, inputs, api_key):
+        """Clearout: email verification with catch-all detection."""
+        endpoint = integration['endpoint']
+        headers = {'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'}
+        email = inputs.get('email', '')
+        if not email: raise IntegrationError("Clearout: email is required")
+        payload = {'email': email}
+        logger.info(f"Clearout call: POST {endpoint} | email: {email[:4]}***")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Clearout")
+            if response.status_code in (401, 403): raise IntegrationError(f"Clearout auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Clearout error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Clearout timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Clearout failed: {str(e)}")
+
+    async def _execute_emailrep(self, integration_key, integration, inputs, api_key):
+        """Emailrep.io: email reputation scoring. Email appended to URL path."""
+        base_endpoint = integration['endpoint']
+        headers = {'Key': api_key, 'User-Agent': 'blivz-enrichment/1.0'}
+        email = inputs.get('email', '')
+        if not email: raise IntegrationError("Emailrep: email is required")
+        endpoint = f"{base_endpoint}{email}"
+        logger.info(f"Emailrep call: GET {endpoint[:40]}***")
+        try:
+            response = await self.client.get(endpoint, headers=headers)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Emailrep")
+            if response.status_code in (401, 403): raise IntegrationError(f"Emailrep auth failed ({response.status_code})")
+            if response.status_code == 404: return {'error': 'Email not found', 'email': email}
+            if response.status_code >= 400: raise IntegrationError(f"Emailrep error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Emailrep timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Emailrep failed: {str(e)}")
+
+    async def _execute_enrow(self, integration_key, integration, inputs, api_key):
+        """Enrow: high-accuracy email finder."""
+        endpoint = integration['endpoint']
+        headers = {'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'}
+        first_name = inputs.get('first_name', '')
+        last_name = inputs.get('last_name', '')
+        domain = inputs.get('domain', '')
+        if not first_name or not last_name or not domain:
+            raise IntegrationError("Enrow: first_name, last_name, and domain are required")
+        domain = domain.replace('https://', '').replace('http://', '').strip('/')
+        payload = {'first_name': first_name, 'last_name': last_name, 'domain': domain}
+        logger.info(f"Enrow call: POST {endpoint} | {first_name} {last_name} @ {domain}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Enrow")
+            if response.status_code in (401, 403): raise IntegrationError(f"Enrow auth failed ({response.status_code})")
+            if response.status_code == 404: return {'error': 'Email not found', 'inputs': inputs}
+            if response.status_code >= 400: raise IntegrationError(f"Enrow error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Enrow timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Enrow failed: {str(e)}")
+
+    async def _execute_findymail(self, integration_key, integration, inputs, api_key):
+        """FindyMail: email finder + verifier."""
+        endpoint = integration['endpoint']
+        headers = {'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'}
+        first_name = inputs.get('first_name', '')
+        last_name = inputs.get('last_name', '')
+        domain = inputs.get('domain', '')
+        if not first_name or not last_name or not domain:
+            raise IntegrationError("FindyMail: first_name, last_name, and domain are required")
+        domain = domain.replace('https://', '').replace('http://', '').strip('/')
+        payload = {'first_name': first_name, 'last_name': last_name, 'domain': domain}
+        logger.info(f"FindyMail call: POST {endpoint} | {first_name} {last_name} @ {domain}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by FindyMail")
+            if response.status_code in (401, 403): raise IntegrationError(f"FindyMail auth failed ({response.status_code})")
+            if response.status_code == 404: return {'error': 'Email not found', 'inputs': inputs}
+            if response.status_code >= 400: raise IntegrationError(f"FindyMail error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("FindyMail timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"FindyMail failed: {str(e)}")
+
+    async def _execute_dropcontact(self, integration_key, integration, inputs, api_key):
+        """Dropcontact: GDPR-compliant B2B enrichment (no database, real-time)."""
+        endpoint = integration['endpoint']
+        headers = {'X-Access-Token': api_key, 'Content-Type': 'application/json'}
+        first_name = inputs.get('first_name', '')
+        last_name = inputs.get('last_name', '')
+        company = inputs.get('company', '')
+        if not first_name or not last_name or not company:
+            raise IntegrationError("Dropcontact: first_name, last_name, and company are required")
+        payload = {'data': [{'first_name': first_name, 'last_name': last_name, 'company': company}]}
+        logger.info(f"Dropcontact call: POST {endpoint} | {first_name} {last_name} @ {company}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Dropcontact")
+            if response.status_code in (401, 403): raise IntegrationError(f"Dropcontact auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Dropcontact error: {response.status_code}")
+            result = response.json()
+            # Dropcontact returns array, get first item
+            if isinstance(result, dict) and 'data' in result and isinstance(result['data'], list) and len(result['data']) > 0:
+                return result['data'][0]
+            return result
+        except httpx.TimeoutException: raise IntegrationError("Dropcontact timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Dropcontact failed: {str(e)}")
 
     async def _execute_reversecontact(
         self,

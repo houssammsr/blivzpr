@@ -134,6 +134,118 @@ export const PROVIDERS: Record<string, IntegrationProvider> = {
     authType: 'api_key',
     authLabel: 'API Key',
   },
+  thecompaniesapi: {
+    key: 'thecompaniesapi',
+    name: 'TheCompaniesAPI',
+    description: 'Company data, tech stack detection, and job postings — built by an indie developer',
+    website: 'https://thecompaniesapi.com',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
+  similartech: {
+    key: 'similartech',
+    name: 'SimilarTech',
+    description: 'Technology tracking and analytics — find what technologies any website uses',
+    website: 'https://similartech.com',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
+  diffbot: {
+    key: 'diffbot',
+    name: 'Diffbot',
+    description: 'Knowledge graph and web data extraction — company data, news, articles, and entities',
+    website: 'https://diffbot.com',
+    authType: 'api_key',
+    authLabel: 'API Token',
+  },
+  ipqualityscore: {
+    key: 'ipqualityscore',
+    name: 'IPQualityScore',
+    description: 'Fraud scoring for phone numbers, emails, and IP addresses — detect bots, spam, and risk',
+    website: 'https://ipqualityscore.com',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
+  sendspark: {
+    key: 'sendspark',
+    name: 'Sendspark',
+    description: 'Personalized video creation at scale — auto-generate videos with prospect names and data',
+    website: 'https://sendspark.com',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
+  scrapingbee: {
+    key: 'scrapingbee',
+    name: 'ScrapingBee',
+    description: 'Web scraping API with JavaScript rendering — extract data from any website',
+    website: 'https://scrapingbee.com',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
+  apify: {
+    key: 'apify',
+    name: 'Apify',
+    description: 'Web scraping platform with pre-built actors for Google Maps, Yelp, Yellow Pages, and more',
+    website: 'https://apify.com',
+    authType: 'api_key',
+    authLabel: 'API Token',
+  },
+  scrapingdog: {
+    key: 'scrapingdog',
+    name: 'ScrapingDog',
+    description: 'Web scraping API + Google SERP results extraction',
+    website: 'https://scrapingdog.com',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
+  mailreach: {
+    key: 'mailreach',
+    name: 'MailReach',
+    description: 'Email deliverability scoring — test inbox placement and sending reputation',
+    website: 'https://mailreach.co',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
+  clearout: {
+    key: 'clearout',
+    name: 'Clearout',
+    description: 'Email verification with catch-all detection and risk scoring',
+    website: 'https://clearout.io',
+    authType: 'api_key',
+    authLabel: 'API Token',
+  },
+  emailrep: {
+    key: 'emailrep',
+    name: 'Emailrep.io',
+    description: 'Email reputation and risk scoring — is this email trustworthy or spammy?',
+    website: 'https://emailrep.io',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
+  enrow: {
+    key: 'enrow',
+    name: 'Enrow',
+    description: 'High-accuracy email finder for B2B prospecting',
+    website: 'https://enrow.io',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
+  findymail: {
+    key: 'findymail',
+    name: 'FindyMail',
+    description: 'Email finder and verifier — works with LinkedIn and Sales Navigator exports',
+    website: 'https://findymail.com',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
+  dropcontact: {
+    key: 'dropcontact',
+    name: 'Dropcontact',
+    description: 'GDPR-compliant B2B enrichment — no database, all data found in real-time',
+    website: 'https://dropcontact.com',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
   reversecontact: {
     key: 'reversecontact',
     name: 'ReverseContact',
@@ -777,6 +889,315 @@ export const INTEGRATIONS: IntegrationDefinition[] = [
       authHeader: 'oauth',
     },
     dynamicInputs: true, // Placeholders are extracted from template at runtime
+  },
+
+  // ============================================================================
+  // TheCompaniesAPI Integrations
+  // ============================================================================
+
+  {
+    key: 'thecompaniesapi.enrich_company',
+    providerKey: 'thecompaniesapi',
+    actionKey: 'enrich_company',
+    name: 'Enrich Company',
+    description: 'Get company data including tech stack, employee count, industry, and job postings from a domain',
+    tags: ['company', 'enrichment', 'tech stack', 'jobs', 'thecompaniesapi'],
+    inputs: [{ key: 'domain', label: 'Company Domain', description: 'The company domain to enrich', required: true, type: 'string', placeholder: 'e.g., stripe.com' }],
+    output: { primaryField: 'name', storeMode: 'full_object' },
+    endpoint: { method: 'GET', url: 'https://api.thecompaniesapi.com/v1/companies', authHeader: 'Authorization' },
+    rateLimit: { requestsPerSecond: 5 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // SimilarTech Integrations
+  // ============================================================================
+
+  {
+    key: 'similartech.get_technologies',
+    providerKey: 'similartech',
+    actionKey: 'get_technologies',
+    name: 'Get Technologies',
+    description: 'Detect all technologies used by a website — analytics, CMS, frameworks, advertising, hosting',
+    tags: ['technology', 'tech stack', 'similartech', 'tracking', 'analytics'],
+    inputs: [{ key: 'domain', label: 'Website Domain', description: 'The domain to analyze', required: true, type: 'string', placeholder: 'e.g., shopify.com' }],
+    output: { primaryField: 'technologies', storeMode: 'full_object' },
+    endpoint: { method: 'GET', url: 'https://api.similartech.com/v1/site/', authHeader: 'x-api-key' },
+    rateLimit: { requestsPerSecond: 2 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // Diffbot Integrations
+  // ============================================================================
+
+  {
+    key: 'diffbot.enhance_company',
+    providerKey: 'diffbot',
+    actionKey: 'enhance_company',
+    name: 'Enhance Company',
+    description: 'Get comprehensive company data from Diffbot\'s Knowledge Graph — revenue, employees, location, industry',
+    tags: ['company', 'knowledge graph', 'enrichment', 'diffbot', 'revenue', 'employees'],
+    inputs: [{ key: 'domain', label: 'Company Domain', description: 'The company domain to look up', required: true, type: 'string', placeholder: 'e.g., stripe.com' }],
+    output: { primaryField: 'name', storeMode: 'full_object' },
+    endpoint: { method: 'GET', url: 'https://kg.diffbot.com/kg/v3/enhance', authHeader: 'token' },
+    rateLimit: { requestsPerSecond: 5 },
+    creditCost: 1,
+  },
+
+  {
+    key: 'diffbot.extract_article',
+    providerKey: 'diffbot',
+    actionKey: 'extract_article',
+    name: 'Extract Article',
+    description: 'Extract structured data from any article/news URL — title, author, date, text, images',
+    tags: ['article', 'news', 'extraction', 'diffbot', 'web scraping', 'content'],
+    inputs: [{ key: 'url', label: 'Article URL', description: 'The URL of the article to extract', required: true, type: 'url', placeholder: 'e.g., https://techcrunch.com/...' }],
+    output: { primaryField: 'title', storeMode: 'full_object' },
+    endpoint: { method: 'GET', url: 'https://api.diffbot.com/v3/article', authHeader: 'token' },
+    rateLimit: { requestsPerSecond: 5 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // IPQualityScore Integrations
+  // ============================================================================
+
+  {
+    key: 'ipqualityscore.phone_fraud_score',
+    providerKey: 'ipqualityscore',
+    actionKey: 'phone_fraud_score',
+    name: 'Phone Fraud Score',
+    description: 'Get fraud risk score for a phone number — detect VOIP, prepaid, and high-risk numbers',
+    tags: ['phone', 'fraud', 'risk', 'VOIP', 'ipqualityscore', 'security'],
+    inputs: [{ key: 'phone', label: 'Phone Number', description: 'The phone number to score', required: true, type: 'string', placeholder: 'e.g., 18007132618' }],
+    output: { primaryField: 'fraud_score', storeMode: 'full_object' },
+    endpoint: { method: 'GET', url: 'https://ipqualityscore.com/api/json/phone/', authHeader: 'api_key_in_url' },
+    rateLimit: { requestsPerSecond: 5 },
+    creditCost: 1,
+  },
+
+  {
+    key: 'ipqualityscore.email_fraud_score',
+    providerKey: 'ipqualityscore',
+    actionKey: 'email_fraud_score',
+    name: 'Email Fraud Score',
+    description: 'Get fraud risk score for an email — detect disposable, leaked, spam trap, and high-risk emails',
+    tags: ['email', 'fraud', 'risk', 'spam', 'ipqualityscore', 'security'],
+    inputs: [{ key: 'email', label: 'Email Address', description: 'The email to score', required: true, type: 'string', placeholder: 'e.g., john@example.com' }],
+    output: { primaryField: 'fraud_score', storeMode: 'full_object' },
+    endpoint: { method: 'GET', url: 'https://ipqualityscore.com/api/json/email/', authHeader: 'api_key_in_url' },
+    rateLimit: { requestsPerSecond: 5 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // Sendspark Integrations
+  // ============================================================================
+
+  {
+    key: 'sendspark.create_video',
+    providerKey: 'sendspark',
+    actionKey: 'create_video',
+    name: 'Create Personalized Video',
+    description: 'Generate a personalized outreach video with the prospect\'s name and company embedded',
+    tags: ['video', 'personalization', 'outreach', 'sendspark', 'sales'],
+    inputs: [
+      { key: 'first_name', label: 'First Name', description: 'Prospect\'s first name', required: true, type: 'string', placeholder: 'e.g., John' },
+      { key: 'company_name', label: 'Company Name', description: 'Prospect\'s company', required: false, type: 'string', placeholder: 'e.g., Acme Corp' },
+      { key: 'template_id', label: 'Video Template ID', description: 'Your Sendspark video template ID', required: true, type: 'string', placeholder: 'e.g., tmpl_abc123' },
+    ],
+    output: { primaryField: 'video_url', storeMode: 'full_object' },
+    endpoint: { method: 'POST', url: 'https://api.sendspark.com/v1/videos/personalize', authHeader: 'Authorization' },
+    rateLimit: { requestsPerSecond: 2 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // ScrapingBee Integrations
+  // ============================================================================
+
+  {
+    key: 'scrapingbee.scrape_url',
+    providerKey: 'scrapingbee',
+    actionKey: 'scrape_url',
+    name: 'Scrape URL',
+    description: 'Scrape any webpage with JavaScript rendering — get HTML, text, or screenshots',
+    tags: ['scraping', 'web', 'HTML', 'scrapingbee', 'extraction', 'JS rendering'],
+    inputs: [{ key: 'url', label: 'URL to Scrape', description: 'The full URL of the page to scrape', required: true, type: 'url', placeholder: 'e.g., https://example.com/pricing' }],
+    output: { primaryField: 'body', storeMode: 'full_object' },
+    endpoint: { method: 'GET', url: 'https://app.scrapingbee.com/api/v1/', authHeader: 'api_key' },
+    rateLimit: { requestsPerSecond: 5 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // Apify Integrations
+  // ============================================================================
+
+  {
+    key: 'apify.google_maps_scraper',
+    providerKey: 'apify',
+    actionKey: 'google_maps_scraper',
+    name: 'Google Maps Scraper',
+    description: 'Scrape Google Maps results — business name, address, phone, rating, reviews',
+    tags: ['google maps', 'scraping', 'local business', 'apify', 'reviews', 'address'],
+    inputs: [{ key: 'search_query', label: 'Search Query', description: 'What to search on Google Maps', required: true, type: 'string', placeholder: 'e.g., restaurants in San Francisco' }],
+    output: { primaryField: 'results', storeMode: 'full_object' },
+    endpoint: { method: 'POST', url: 'https://api.apify.com/v2/acts/nwua9Gu5YrADL7ZDj/runs', authHeader: 'Authorization' },
+    rateLimit: { requestsPerSecond: 1 },
+    creditCost: 5,
+  },
+
+  // ============================================================================
+  // ScrapingDog Integrations
+  // ============================================================================
+
+  {
+    key: 'scrapingdog.scrape_url',
+    providerKey: 'scrapingdog',
+    actionKey: 'scrape_url',
+    name: 'Scrape URL',
+    description: 'Scrape any webpage — supports JavaScript rendering and residential proxies',
+    tags: ['scraping', 'web', 'scrapingdog', 'proxy', 'extraction'],
+    inputs: [{ key: 'url', label: 'URL to Scrape', description: 'The full URL of the page to scrape', required: true, type: 'url', placeholder: 'e.g., https://example.com' }],
+    output: { primaryField: 'body', storeMode: 'full_object' },
+    endpoint: { method: 'GET', url: 'https://api.scrapingdog.com/scrape', authHeader: 'api_key' },
+    rateLimit: { requestsPerSecond: 5 },
+    creditCost: 1,
+  },
+
+  {
+    key: 'scrapingdog.google_search',
+    providerKey: 'scrapingdog',
+    actionKey: 'google_search',
+    name: 'Google Search',
+    description: 'Get structured Google search results (SERP) for any query',
+    tags: ['google', 'search', 'SERP', 'scrapingdog'],
+    inputs: [{ key: 'query', label: 'Search Query', description: 'The Google search query', required: true, type: 'string', placeholder: 'e.g., best CRM software 2025' }],
+    output: { primaryField: 'results', storeMode: 'full_object' },
+    endpoint: { method: 'GET', url: 'https://api.scrapingdog.com/google', authHeader: 'api_key' },
+    rateLimit: { requestsPerSecond: 5 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // MailReach Integrations
+  // ============================================================================
+
+  {
+    key: 'mailreach.check_deliverability',
+    providerKey: 'mailreach',
+    actionKey: 'check_deliverability',
+    name: 'Check Email Deliverability',
+    description: 'Test if an email will land in inbox, spam, or get blocked — with placement score',
+    tags: ['email', 'deliverability', 'inbox', 'spam', 'mailreach'],
+    inputs: [{ key: 'email', label: 'Email Address', description: 'The email address to test deliverability for', required: true, type: 'string', placeholder: 'e.g., john@acme.com' }],
+    output: { primaryField: 'score', storeMode: 'full_object' },
+    endpoint: { method: 'POST', url: 'https://api.mailreach.co/api/v1/email/check', authHeader: 'Authorization' },
+    rateLimit: { requestsPerSecond: 2 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // Clearout Integrations
+  // ============================================================================
+
+  {
+    key: 'clearout.verify_email',
+    providerKey: 'clearout',
+    actionKey: 'verify_email',
+    name: 'Verify Email',
+    description: 'Verify an email address with catch-all detection, role-based check, and risk assessment',
+    tags: ['email', 'verification', 'catch-all', 'clearout', 'risk'],
+    inputs: [{ key: 'email', label: 'Email Address', description: 'The email address to verify', required: true, type: 'string', placeholder: 'e.g., john@acme.com' }],
+    output: { primaryField: 'status', storeMode: 'full_object' },
+    endpoint: { method: 'POST', url: 'https://api.clearout.io/v2/email_verify/instant', authHeader: 'Authorization' },
+    rateLimit: { requestsPerSecond: 5 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // Emailrep.io Integrations
+  // ============================================================================
+
+  {
+    key: 'emailrep.check_reputation',
+    providerKey: 'emailrep',
+    actionKey: 'check_reputation',
+    name: 'Check Email Reputation',
+    description: 'Get reputation and risk score for an email — suspicious activity, data breaches, spam reports',
+    tags: ['email', 'reputation', 'risk', 'spam', 'emailrep', 'breach'],
+    inputs: [{ key: 'email', label: 'Email Address', description: 'The email address to check reputation for', required: true, type: 'string', placeholder: 'e.g., john@acme.com' }],
+    output: { primaryField: 'reputation', storeMode: 'full_object' },
+    endpoint: { method: 'GET', url: 'https://emailrep.io/', authHeader: 'Key' },
+    rateLimit: { requestsPerSecond: 1 },
+  },
+
+  // ============================================================================
+  // Enrow Integrations
+  // ============================================================================
+
+  {
+    key: 'enrow.find_email',
+    providerKey: 'enrow',
+    actionKey: 'find_email',
+    name: 'Find Email',
+    description: 'Find a professional email address with high accuracy using name and company',
+    tags: ['email finder', 'prospecting', 'enrow', 'B2B'],
+    inputs: [
+      { key: 'first_name', label: 'First Name', description: 'Person\'s first name', required: true, type: 'string', placeholder: 'e.g., John' },
+      { key: 'last_name', label: 'Last Name', description: 'Person\'s last name', required: true, type: 'string', placeholder: 'e.g., Doe' },
+      { key: 'domain', label: 'Company Domain', description: 'The company domain', required: true, type: 'string', placeholder: 'e.g., acme.com' },
+    ],
+    output: { primaryField: 'email', storeMode: 'full_object' },
+    endpoint: { method: 'POST', url: 'https://api.enrow.io/v1/find-email', authHeader: 'Authorization' },
+    rateLimit: { requestsPerSecond: 3 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // FindyMail Integrations
+  // ============================================================================
+
+  {
+    key: 'findymail.find_email',
+    providerKey: 'findymail',
+    actionKey: 'find_email',
+    name: 'Find Email',
+    description: 'Find and verify a professional email address from name and company domain',
+    tags: ['email finder', 'verification', 'findymail', 'prospecting', 'B2B'],
+    inputs: [
+      { key: 'first_name', label: 'First Name', description: 'Person\'s first name', required: true, type: 'string', placeholder: 'e.g., John' },
+      { key: 'last_name', label: 'Last Name', description: 'Person\'s last name', required: true, type: 'string', placeholder: 'e.g., Doe' },
+      { key: 'domain', label: 'Company Domain', description: 'The company domain', required: true, type: 'string', placeholder: 'e.g., acme.com' },
+    ],
+    output: { primaryField: 'email', storeMode: 'full_object' },
+    endpoint: { method: 'POST', url: 'https://app.findymail.com/api/search/name', authHeader: 'Authorization' },
+    rateLimit: { requestsPerSecond: 3 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // Dropcontact Integrations
+  // ============================================================================
+
+  {
+    key: 'dropcontact.enrich_contact',
+    providerKey: 'dropcontact',
+    actionKey: 'enrich_contact',
+    name: 'Enrich Contact',
+    description: 'GDPR-compliant B2B enrichment — find email, phone, company data in real-time (no database)',
+    tags: ['enrichment', 'GDPR', 'email', 'phone', 'dropcontact', 'B2B', 'compliant'],
+    inputs: [
+      { key: 'first_name', label: 'First Name', description: 'Person\'s first name', required: true, type: 'string', placeholder: 'e.g., John' },
+      { key: 'last_name', label: 'Last Name', description: 'Person\'s last name', required: true, type: 'string', placeholder: 'e.g., Doe' },
+      { key: 'company', label: 'Company Name', description: 'The company name', required: true, type: 'string', placeholder: 'e.g., Google' },
+    ],
+    output: { primaryField: 'email', storeMode: 'full_object' },
+    endpoint: { method: 'POST', url: 'https://api.dropcontact.io/batch', authHeader: 'X-Access-Token' },
+    rateLimit: { requestsPerSecond: 2 },
+    creditCost: 1,
   },
 
   // ============================================================================
