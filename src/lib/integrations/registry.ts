@@ -558,6 +558,30 @@ export const PROVIDERS: Record<string, IntegrationProvider> = {
     authType: 'api_key',
     authLabel: 'API Key',
   },
+  fixer: {
+    key: 'fixer',
+    name: 'Fixer',
+    description: 'Currency exchange rates API — 170+ currencies, real-time and historical data',
+    website: 'https://fixer.io',
+    authType: 'api_key',
+    authLabel: 'Access Key',
+  },
+  exchangerateapi: {
+    key: 'exchangerateapi',
+    name: 'ExchangeRate-API',
+    description: 'Simple currency conversion API — exchange rates for 160+ currencies',
+    website: 'https://exchangerate-api.com',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
+  openexchangerates: {
+    key: 'openexchangerates',
+    name: 'Open Exchange Rates',
+    description: 'Currency data API — exchange rates, historical data, and conversion',
+    website: 'https://openexchangerates.org',
+    authType: 'api_key',
+    authLabel: 'App ID',
+  },
   reversecontact: {
     key: 'reversecontact',
     name: 'ReverseContact',
@@ -2619,6 +2643,88 @@ export const INTEGRATIONS: IntegrationDefinition[] = [
     endpoint: { method: 'GET', url: 'https://api.peopledatalabs.com/v5/person/search', authHeader: 'X-Api-Key' },
     rateLimit: { requestsPerSecond: 5 },
     creditCost: 1,
+  },
+
+  // ============================================================================
+  // Fixer Integrations
+  // ============================================================================
+
+  {
+    key: 'fixer.convert_currency',
+    providerKey: 'fixer',
+    actionKey: 'convert_currency',
+    name: 'Convert Currency',
+    description: 'Convert an amount from one currency to another using real-time exchange rates',
+    tags: ['currency', 'fixer', 'exchange rate', 'conversion', 'financial'],
+    inputs: [
+      { key: 'from', label: 'From Currency', description: '3-letter currency code', required: true, type: 'string', placeholder: 'e.g., USD' },
+      { key: 'to', label: 'To Currency', description: '3-letter currency code', required: true, type: 'string', placeholder: 'e.g., EUR' },
+      { key: 'amount', label: 'Amount', description: 'Amount to convert', required: true, type: 'number', placeholder: 'e.g., 100' },
+    ],
+    output: { primaryField: 'result', storeMode: 'full_object' },
+    endpoint: { method: 'GET', url: 'https://data.fixer.io/api/convert', authHeader: 'access_key' },
+    rateLimit: { requestsPerSecond: 5 },
+    creditCost: 1,
+  },
+
+  {
+    key: 'fixer.get_exchange_rates',
+    providerKey: 'fixer',
+    actionKey: 'get_exchange_rates',
+    name: 'Get Exchange Rates',
+    description: 'Get latest exchange rates for 170+ currencies',
+    tags: ['currency', 'fixer', 'exchange rates', 'financial'],
+    inputs: [
+      { key: 'base', label: 'Base Currency', description: 'Base currency code', required: false, type: 'string', placeholder: 'e.g., USD (default: EUR)' },
+      { key: 'symbols', label: 'Target Currencies', description: 'Comma-separated currency codes', required: false, type: 'string', placeholder: 'e.g., USD,GBP,JPY' },
+    ],
+    output: { primaryField: 'rates', storeMode: 'full_object' },
+    endpoint: { method: 'GET', url: 'https://data.fixer.io/api/latest', authHeader: 'access_key' },
+    rateLimit: { requestsPerSecond: 5 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // ExchangeRate-API Integrations
+  // ============================================================================
+
+  {
+    key: 'exchangerateapi.convert_currency',
+    providerKey: 'exchangerateapi',
+    actionKey: 'convert_currency',
+    name: 'Convert Currency',
+    description: 'Simple currency conversion for 160+ currencies',
+    tags: ['currency', 'exchangerateapi', 'conversion', 'exchange rate'],
+    inputs: [
+      { key: 'from', label: 'From Currency', description: '3-letter currency code', required: true, type: 'string', placeholder: 'e.g., USD' },
+      { key: 'to', label: 'To Currency', description: '3-letter currency code', required: true, type: 'string', placeholder: 'e.g., EUR' },
+      { key: 'amount', label: 'Amount', description: 'Amount to convert', required: true, type: 'number', placeholder: 'e.g., 100' },
+    ],
+    output: { primaryField: 'conversion_result', storeMode: 'full_object' },
+    endpoint: { method: 'GET', url: 'https://v6.exchangerate-api.com/v6/', authHeader: '' },
+    rateLimit: { requestsPerSecond: 10 },
+    creditCost: 0,
+  },
+
+  // ============================================================================
+  // Open Exchange Rates Integrations
+  // ============================================================================
+
+  {
+    key: 'openexchangerates.get_exchange_rates',
+    providerKey: 'openexchangerates',
+    actionKey: 'get_exchange_rates',
+    name: 'Get Exchange Rates',
+    description: 'Get latest exchange rates for all currencies from Open Exchange Rates',
+    tags: ['currency', 'openexchangerates', 'exchange rates', 'financial'],
+    inputs: [
+      { key: 'base', label: 'Base Currency', description: 'Base currency code', required: false, type: 'string', placeholder: 'e.g., USD' },
+      { key: 'symbols', label: 'Target Currencies', description: 'Comma-separated codes', required: false, type: 'string', placeholder: 'e.g., EUR,GBP,JPY' },
+    ],
+    output: { primaryField: 'rates', storeMode: 'full_object' },
+    endpoint: { method: 'GET', url: 'https://openexchangerates.org/api/latest.json', authHeader: 'app_id' },
+    rateLimit: { requestsPerSecond: 5 },
+    creditCost: 0,
   },
 
   // ============================================================================

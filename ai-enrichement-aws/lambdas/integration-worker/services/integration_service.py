@@ -699,6 +699,36 @@ INTEGRATIONS = {
         'auth_header': 'X-Api-Key',
         'input_keys': ['query'],
     },
+    # Fixer integrations
+    'fixer.convert_currency': {
+        'endpoint': 'https://data.fixer.io/api/convert',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'access_key',
+        'input_keys': ['from', 'to', 'amount'],
+    },
+    'fixer.get_exchange_rates': {
+        'endpoint': 'https://data.fixer.io/api/latest',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'access_key',
+        'input_keys': ['base', 'symbols'],
+    },
+    # ExchangeRate-API integrations
+    'exchangerateapi.convert_currency': {
+        'endpoint': 'https://v6.exchangerate-api.com/v6/',
+        'method': 'GET',
+        'auth_type': 'url_path',
+        'input_keys': ['from', 'to', 'amount'],
+    },
+    # Open Exchange Rates integrations
+    'openexchangerates.get_exchange_rates': {
+        'endpoint': 'https://openexchangerates.org/api/latest.json',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'app_id',
+        'input_keys': ['base', 'symbols'],
+    },
     # ReverseContact integrations
     'reversecontact.reverse_email_lookup': {
         'endpoint': 'https://api.reversecontact.com/enrichment',
@@ -1163,6 +1193,15 @@ class IntegrationService:
                 integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
         elif provider == 'peopledatalabs':
             return await self._execute_peopledatalabs(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'fixer':
+            return await self._execute_fixer(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'exchangerateapi':
+            return await self._execute_exchangerateapi(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'openexchangerates':
+            return await self._execute_openexchangerates(
                 integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
         elif provider == 'reversecontact':
             return await self._execute_reversecontact(
@@ -2672,6 +2711,60 @@ class IntegrationService:
             return response.json()
         except httpx.TimeoutException: raise IntegrationError("People Data Labs timed out")
         except httpx.RequestError as e: raise IntegrationError(f"People Data Labs failed: {str(e)}")
+
+    async def _execute_fixer(self, integration_key, integration, inputs, api_key):
+        """Fixer: currency exchange rates. Auth via access_key query param."""
+        endpoint = integration['endpoint']
+        params = {'access_key': api_key}
+        if 'convert' in integration_key:
+            from_cur = inputs.get('from', 'USD').upper()
+            to_cur = inputs.get('to', 'EUR').upper()
+            amount = inputs.get('amount', '1')
+            params.update({'from': from_cur, 'to': to_cur, 'amount': amount})
+        else:
+            if inputs.get('base'): params['base'] = inputs['base'].upper()
+            if inputs.get('symbols'): params['symbols'] = inputs['symbols'].upper()
+        logger.info(f"Fixer call: GET {endpoint}")
+        try:
+            response = await self.client.get(endpoint, params=params)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Fixer")
+            if response.status_code in (401, 403): raise IntegrationError(f"Fixer auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Fixer error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Fixer timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Fixer failed: {str(e)}")
+
+    async def _execute_exchangerateapi(self, integration_key, integration, inputs, api_key):
+        """ExchangeRate-API: simple currency conversion. API key is part of URL path."""
+        from_cur = inputs.get('from', 'USD').upper()
+        to_cur = inputs.get('to', 'EUR').upper()
+        amount = inputs.get('amount', '1')
+        endpoint = f"https://v6.exchangerate-api.com/v6/{api_key}/pair/{from_cur}/{to_cur}/{amount}"
+        logger.info(f"ExchangeRate-API call: GET pair/{from_cur}/{to_cur}/{amount}")
+        try:
+            response = await self.client.get(endpoint)
+            if response.status_code == 429: raise RateLimitError("Rate limited by ExchangeRate-API")
+            if response.status_code in (401, 403): raise IntegrationError(f"ExchangeRate-API auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"ExchangeRate-API error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("ExchangeRate-API timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"ExchangeRate-API failed: {str(e)}")
+
+    async def _execute_openexchangerates(self, integration_key, integration, inputs, api_key):
+        """Open Exchange Rates: exchange rates. Auth via app_id query param."""
+        endpoint = integration['endpoint']
+        params = {'app_id': api_key}
+        if inputs.get('base'): params['base'] = inputs['base'].upper()
+        if inputs.get('symbols'): params['symbols'] = inputs['symbols'].upper()
+        logger.info(f"Open Exchange Rates call: GET {endpoint}")
+        try:
+            response = await self.client.get(endpoint, params=params)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Open Exchange Rates")
+            if response.status_code in (401, 403): raise IntegrationError(f"Open Exchange Rates auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Open Exchange Rates error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Open Exchange Rates timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Open Exchange Rates failed: {str(e)}")
 
     async def _execute_reversecontact(
         self,
