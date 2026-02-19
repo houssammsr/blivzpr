@@ -398,6 +398,38 @@ export const PROVIDERS: Record<string, IntegrationProvider> = {
     authType: 'api_key',
     authLabel: 'API Key',
   },
+  crunchbase: {
+    key: 'crunchbase',
+    name: 'Crunchbase',
+    description: 'Company data, funding rounds, investors, acquisitions — the startup database',
+    website: 'https://crunchbase.com',
+    authType: 'api_key',
+    authLabel: 'User Key',
+  },
+  opencorporates: {
+    key: 'opencorporates',
+    name: 'OpenCorporates',
+    description: 'Company registration data worldwide — 200M+ companies, open data',
+    website: 'https://opencorporates.com',
+    authType: 'api_key',
+    authLabel: 'API Token',
+  },
+  tracxn: {
+    key: 'tracxn',
+    name: 'Tracxn',
+    description: 'Startup data + funding + competitive landscape intelligence',
+    website: 'https://tracxn.com',
+    authType: 'api_key',
+    authLabel: 'Access Token',
+  },
+  dealroom: {
+    key: 'dealroom',
+    name: 'Dealroom',
+    description: 'Startup ecosystem data — funding, growth metrics, strong in Europe',
+    website: 'https://dealroom.co',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
   reversecontact: {
     key: 'reversecontact',
     name: 'ReverseContact',
@@ -1985,6 +2017,109 @@ export const INTEGRATIONS: IntegrationDefinition[] = [
     endpoint: { method: 'POST', url: 'https://server.smartlead.ai/api/v1/campaigns/', authHeader: 'api_key' },
     rateLimit: { requestsPerSecond: 5 },
     creditCost: 0,
+  },
+
+  // ============================================================================
+  // Crunchbase Integrations
+  // ============================================================================
+
+  {
+    key: 'crunchbase.get_funding_rounds',
+    providerKey: 'crunchbase',
+    actionKey: 'get_funding_rounds',
+    name: 'Get Funding Rounds',
+    description: 'Get all funding rounds for a company — amounts, investors, dates',
+    tags: ['funding', 'crunchbase', 'startup', 'investors', 'series'],
+    inputs: [{ key: 'entity_id', label: 'Company Identifier', description: 'Crunchbase company permalink or domain', required: true, type: 'string', placeholder: 'e.g., stripe or stripe.com' }],
+    output: { primaryField: 'properties', storeMode: 'full_object' },
+    endpoint: { method: 'GET', url: 'https://api.crunchbase.com/api/v4/entities/organizations/', authHeader: 'user_key' },
+    rateLimit: { requestsPerSecond: 2 },
+    creditCost: 1,
+  },
+
+  {
+    key: 'crunchbase.search_companies',
+    providerKey: 'crunchbase',
+    actionKey: 'search_companies',
+    name: 'Search Companies',
+    description: 'Search for companies by name, industry, location, or funding status',
+    tags: ['search', 'crunchbase', 'companies', 'startup', 'funding'],
+    inputs: [{ key: 'query', label: 'Search Query', description: 'Company name or search term', required: true, type: 'string', placeholder: 'e.g., fintech Series A' }],
+    output: { primaryField: 'entities', storeMode: 'full_object' },
+    endpoint: { method: 'POST', url: 'https://api.crunchbase.com/api/v4/searches/organizations', authHeader: 'user_key' },
+    rateLimit: { requestsPerSecond: 2 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // OpenCorporates Integrations
+  // ============================================================================
+
+  {
+    key: 'opencorporates.search_company',
+    providerKey: 'opencorporates',
+    actionKey: 'search_company',
+    name: 'Search Company',
+    description: 'Search for a company in 200M+ worldwide corporate registrations',
+    tags: ['company', 'opencorporates', 'registration', 'legal', 'worldwide'],
+    inputs: [{ key: 'q', label: 'Company Name', description: 'Company name to search', required: true, type: 'string', placeholder: 'e.g., Stripe Inc' }],
+    output: { primaryField: 'companies', storeMode: 'full_object' },
+    endpoint: { method: 'GET', url: 'https://api.opencorporates.com/v0.4/companies/search', authHeader: 'api_token' },
+    rateLimit: { requestsPerSecond: 3 },
+    creditCost: 1,
+  },
+
+  {
+    key: 'opencorporates.get_company_filings',
+    providerKey: 'opencorporates',
+    actionKey: 'get_company_filings',
+    name: 'Get Company Filings',
+    description: 'Get official corporate filings and documents for a registered company',
+    tags: ['filings', 'opencorporates', 'documents', 'legal', 'corporate'],
+    inputs: [
+      { key: 'jurisdiction_code', label: 'Jurisdiction', description: 'Country/state code (e.g., us_de for Delaware)', required: true, type: 'string', placeholder: 'e.g., us_de' },
+      { key: 'company_number', label: 'Company Number', description: 'Official registration number', required: true, type: 'string', placeholder: 'e.g., 5787439' },
+    ],
+    output: { primaryField: 'company', storeMode: 'full_object' },
+    endpoint: { method: 'GET', url: 'https://api.opencorporates.com/v0.4/companies/', authHeader: 'api_token' },
+    rateLimit: { requestsPerSecond: 3 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // Tracxn Integrations
+  // ============================================================================
+
+  {
+    key: 'tracxn.get_company_data',
+    providerKey: 'tracxn',
+    actionKey: 'get_company_data',
+    name: 'Get Company Data',
+    description: 'Get startup data — funding, valuation, competitive landscape, and growth signals',
+    tags: ['startup', 'tracxn', 'funding', 'valuation', 'competitive'],
+    inputs: [{ key: 'domain', label: 'Company Domain', description: 'The company domain', required: true, type: 'string', placeholder: 'e.g., stripe.com' }],
+    output: { primaryField: 'name', storeMode: 'full_object' },
+    endpoint: { method: 'POST', url: 'https://tracxn.com/api/2.2/companies', authHeader: 'accessToken' },
+    rateLimit: { requestsPerSecond: 2 },
+    creditCost: 1,
+  },
+
+  // ============================================================================
+  // Dealroom Integrations
+  // ============================================================================
+
+  {
+    key: 'dealroom.get_company_data',
+    providerKey: 'dealroom',
+    actionKey: 'get_company_data',
+    name: 'Get Company Data',
+    description: 'Get startup ecosystem data — funding, growth metrics, team size (EU-focused)',
+    tags: ['startup', 'dealroom', 'funding', 'europe', 'ecosystem'],
+    inputs: [{ key: 'domain', label: 'Company Domain', description: 'The company domain', required: true, type: 'string', placeholder: 'e.g., revolut.com' }],
+    output: { primaryField: 'name', storeMode: 'full_object' },
+    endpoint: { method: 'GET', url: 'https://api.dealroom.co/api/v2/companies', authHeader: 'Authorization' },
+    rateLimit: { requestsPerSecond: 2 },
+    creditCost: 1,
   },
 
   // ============================================================================

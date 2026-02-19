@@ -502,6 +502,53 @@ INTEGRATIONS = {
         'auth_param': 'api_key',
         'input_keys': ['campaign_id', 'email', 'first_name', 'last_name', 'company_name'],
     },
+    # Crunchbase integrations
+    'crunchbase.get_funding_rounds': {
+        'endpoint': 'https://api.crunchbase.com/api/v4/entities/organizations/',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'user_key',
+        'input_keys': ['entity_id'],
+        'url_append_input': 'entity_id',
+    },
+    'crunchbase.search_companies': {
+        'endpoint': 'https://api.crunchbase.com/api/v4/searches/organizations',
+        'method': 'POST',
+        'auth_type': 'query_param',
+        'auth_param': 'user_key',
+        'input_keys': ['query'],
+    },
+    # OpenCorporates integrations
+    'opencorporates.search_company': {
+        'endpoint': 'https://api.opencorporates.com/v0.4/companies/search',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'api_token',
+        'input_keys': ['q'],
+    },
+    'opencorporates.get_company_filings': {
+        'endpoint': 'https://api.opencorporates.com/v0.4/companies/',
+        'method': 'GET',
+        'auth_type': 'query_param',
+        'auth_param': 'api_token',
+        'input_keys': ['jurisdiction_code', 'company_number'],
+    },
+    # Tracxn integrations
+    'tracxn.get_company_data': {
+        'endpoint': 'https://tracxn.com/api/2.2/companies',
+        'method': 'POST',
+        'auth_type': 'header',
+        'auth_header': 'accessToken',
+        'input_keys': ['domain'],
+    },
+    # Dealroom integrations
+    'dealroom.get_company_data': {
+        'endpoint': 'https://api.dealroom.co/api/v2/companies',
+        'method': 'GET',
+        'auth_type': 'bearer',
+        'auth_header': 'Authorization',
+        'input_keys': ['domain'],
+    },
     # ReverseContact integrations
     'reversecontact.reverse_email_lookup': {
         'endpoint': 'https://api.reversecontact.com/enrichment',
@@ -906,6 +953,18 @@ class IntegrationService:
                 integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
         elif provider == 'smartlead':
             return await self._execute_smartlead(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'crunchbase':
+            return await self._execute_crunchbase(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'opencorporates':
+            return await self._execute_opencorporates(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'tracxn':
+            return await self._execute_tracxn(
+                integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
+        elif provider == 'dealroom':
+            return await self._execute_dealroom(
                 integration_key=integration_key, integration=integration, inputs=resolved_inputs, api_key=api_key)
         elif provider == 'reversecontact':
             return await self._execute_reversecontact(
@@ -2026,6 +2085,97 @@ class IntegrationService:
             return response.json()
         except httpx.TimeoutException: raise IntegrationError("SmartLead timed out")
         except httpx.RequestError as e: raise IntegrationError(f"SmartLead failed: {str(e)}")
+
+    async def _execute_crunchbase(self, integration_key, integration, inputs, api_key):
+        """Crunchbase: company/funding data. Auth via user_key query param."""
+        if 'search' in integration_key:
+            endpoint = integration['endpoint']
+            params = {'user_key': api_key}
+            query = inputs.get('query', '')
+            if not query: raise IntegrationError("Crunchbase: search query is required")
+            payload = {'field_ids': ['identifier', 'short_description', 'funding_total', 'num_funding_rounds'], 'query': query, 'limit': 25}
+            logger.info(f"Crunchbase search: POST {endpoint} | query={query}")
+            try:
+                response = await self.client.post(endpoint, params=params, json=payload)
+                if response.status_code == 429: raise RateLimitError("Rate limited by Crunchbase")
+                if response.status_code in (401, 403): raise IntegrationError(f"Crunchbase auth failed ({response.status_code})")
+                if response.status_code >= 400: raise IntegrationError(f"Crunchbase error: {response.status_code}")
+                return response.json()
+            except httpx.TimeoutException: raise IntegrationError("Crunchbase timed out")
+            except httpx.RequestError as e: raise IntegrationError(f"Crunchbase failed: {str(e)}")
+        else:
+            entity_id = inputs.get('entity_id', '').replace('https://', '').replace('http://', '').strip('/')
+            if not entity_id: raise IntegrationError("Crunchbase: entity_id is required")
+            endpoint = f"{integration['endpoint']}{entity_id}"
+            params = {'user_key': api_key, 'card_ids': 'funding_rounds'}
+            logger.info(f"Crunchbase lookup: GET {endpoint}")
+            try:
+                response = await self.client.get(endpoint, params=params)
+                if response.status_code == 429: raise RateLimitError("Rate limited by Crunchbase")
+                if response.status_code in (401, 403): raise IntegrationError(f"Crunchbase auth failed ({response.status_code})")
+                if response.status_code == 404: return {'error': 'Company not found', 'entity_id': entity_id}
+                if response.status_code >= 400: raise IntegrationError(f"Crunchbase error: {response.status_code}")
+                return response.json()
+            except httpx.TimeoutException: raise IntegrationError("Crunchbase timed out")
+            except httpx.RequestError as e: raise IntegrationError(f"Crunchbase failed: {str(e)}")
+
+    async def _execute_opencorporates(self, integration_key, integration, inputs, api_key):
+        """OpenCorporates: company registration data worldwide."""
+        if 'filings' in integration_key:
+            jurisdiction = inputs.get('jurisdiction_code', '')
+            company_number = inputs.get('company_number', '')
+            if not jurisdiction or not company_number: raise IntegrationError("OpenCorporates: jurisdiction_code and company_number required")
+            endpoint = f"https://api.opencorporates.com/v0.4/companies/{jurisdiction}/{company_number}"
+            params = {'api_token': api_key}
+        else:
+            endpoint = integration['endpoint']
+            q = inputs.get('q', '')
+            if not q: raise IntegrationError("OpenCorporates: company name search query required")
+            params = {'api_token': api_key, 'q': q}
+        logger.info(f"OpenCorporates call: GET {endpoint}")
+        try:
+            response = await self.client.get(endpoint, params=params)
+            if response.status_code == 429: raise RateLimitError("Rate limited by OpenCorporates")
+            if response.status_code in (401, 403): raise IntegrationError(f"OpenCorporates auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"OpenCorporates error: {response.status_code}")
+            result = response.json()
+            return result.get('results', result)
+        except httpx.TimeoutException: raise IntegrationError("OpenCorporates timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"OpenCorporates failed: {str(e)}")
+
+    async def _execute_tracxn(self, integration_key, integration, inputs, api_key):
+        """Tracxn: startup data + funding + competitive landscape."""
+        endpoint = integration['endpoint']
+        headers = {'accessToken': api_key, 'Content-Type': 'application/json'}
+        domain = inputs.get('domain', '').replace('https://', '').replace('http://', '').strip('/')
+        if not domain: raise IntegrationError("Tracxn: domain is required")
+        payload = {'domain': domain}
+        logger.info(f"Tracxn call: POST {endpoint} | domain={domain}")
+        try:
+            response = await self.client.post(endpoint, headers=headers, json=payload)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Tracxn")
+            if response.status_code in (401, 403): raise IntegrationError(f"Tracxn auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Tracxn error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Tracxn timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Tracxn failed: {str(e)}")
+
+    async def _execute_dealroom(self, integration_key, integration, inputs, api_key):
+        """Dealroom: startup ecosystem data (EU-focused)."""
+        endpoint = integration['endpoint']
+        headers = {'Authorization': f'Bearer {api_key}'}
+        domain = inputs.get('domain', '').replace('https://', '').replace('http://', '').strip('/')
+        if not domain: raise IntegrationError("Dealroom: domain is required")
+        params = {'domain': domain}
+        logger.info(f"Dealroom call: GET {endpoint} | domain={domain}")
+        try:
+            response = await self.client.get(endpoint, headers=headers, params=params)
+            if response.status_code == 429: raise RateLimitError("Rate limited by Dealroom")
+            if response.status_code in (401, 403): raise IntegrationError(f"Dealroom auth failed ({response.status_code})")
+            if response.status_code >= 400: raise IntegrationError(f"Dealroom error: {response.status_code}")
+            return response.json()
+        except httpx.TimeoutException: raise IntegrationError("Dealroom timed out")
+        except httpx.RequestError as e: raise IntegrationError(f"Dealroom failed: {str(e)}")
 
     async def _execute_reversecontact(
         self,
