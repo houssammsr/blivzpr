@@ -106,8 +106,11 @@ fi
 
 echo ""
 echo -e "${GRAY}  Checking IAM Role...${NC}"
-if aws iam get-role --role-name "$IAM_ROLE" --query 'Role.RoleName' --output text >/dev/null 2>&1; then
+IAM_ROLE_OUTPUT=$(aws iam get-role --role-name "$IAM_ROLE" --query 'Role.RoleName' --output text 2>&1 || true)
+if echo "$IAM_ROLE_OUTPUT" | grep -q "$IAM_ROLE"; then
   echo -e "${GREEN}  [OK] IAM Role exists: $IAM_ROLE${NC}"
+elif echo "$IAM_ROLE_OUTPUT" | grep -q "AccessDenied"; then
+  echo -e "${YELLOW}  [WARN] Cannot verify IAM Role (AccessDenied) - proceeding anyway${NC}"
 else
   echo -e "${RED}  [ERROR] IAM Role '$IAM_ROLE' not found! Create it first (see aws-backend-quickstart.md)${NC}"
   exit 1

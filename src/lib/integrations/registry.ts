@@ -102,6 +102,14 @@ export const PROVIDERS: Record<string, IntegrationProvider> = {
     authType: 'api_key',
     authLabel: 'API Token',
   },
+  piloterr: {
+    key: 'piloterr',
+    name: 'Piloterr',
+    description: 'Web scraping and data enrichment API with 50+ endpoints across 25+ platforms',
+    website: 'https://piloterr.com',
+    authType: 'api_key',
+    authLabel: 'API Key',
+  },
   google_slides: {
     key: 'google_slides',
     name: 'Google Slides',
@@ -689,6 +697,125 @@ export const INTEGRATIONS: IntegrationDefinition[] = [
       authHeader: 'oauth',
     },
     dynamicInputs: true, // Placeholders are extracted from template at runtime
+  },
+
+  // ============================================================================
+  // Piloterr Integrations
+  // ============================================================================
+
+  // Piloterr - Email Finder
+  {
+    key: 'piloterr.email_finder',
+    providerKey: 'piloterr',
+    actionKey: 'email_finder',
+    name: 'Find Email',
+    description: 'Find a verified professional email address using a full name and company domain or name',
+    tags: ['email finder', 'email lookup', 'prospecting', 'enrichment', 'piloterr', 'verified email'],
+    inputs: [
+      {
+        key: 'query',
+        label: 'Full Name',
+        description: 'The full name of the person',
+        required: true,
+        type: 'string',
+        placeholder: 'e.g., John Doe',
+      },
+      {
+        key: 'company_domain',
+        label: 'Company Domain',
+        description: 'The company domain (e.g., google.com)',
+        required: false,
+        type: 'string',
+        placeholder: 'e.g., google.com',
+      },
+      {
+        key: 'company_name',
+        label: 'Company Name',
+        description: 'The company name (alternative to domain)',
+        required: false,
+        type: 'string',
+        placeholder: 'e.g., Google',
+      },
+    ],
+    output: {
+      primaryField: 'email',
+      storeMode: 'full_object',
+    },
+    endpoint: {
+      method: 'GET',
+      url: 'https://piloterr.com/api/v2/email/finder',
+      authHeader: 'x-api-key',
+    },
+    rateLimit: {
+      requestsPerSecond: 10,
+    },
+    creditCost: 1,
+  },
+
+  // Piloterr - LinkedIn Profile
+  {
+    key: 'piloterr.linkedin_profile',
+    providerKey: 'piloterr',
+    actionKey: 'linkedin_profile',
+    name: 'LinkedIn Profile',
+    description: 'Scrape a LinkedIn profile to get name, headline, summary, experience, education, skills, and more',
+    tags: ['linkedin', 'profile', 'scraping', 'social', 'enrichment', 'piloterr', 'person data'],
+    inputs: [
+      {
+        key: 'query',
+        label: 'LinkedIn Profile URL',
+        description: 'The LinkedIn profile URL to scrape',
+        required: true,
+        type: 'url',
+        placeholder: 'e.g., https://linkedin.com/in/johndoe',
+      },
+    ],
+    output: {
+      primaryField: 'full_name',
+      storeMode: 'full_object',
+    },
+    endpoint: {
+      method: 'GET',
+      url: 'https://piloterr.com/api/v2/linkedin/profile',
+      authHeader: 'x-api-key',
+    },
+    rateLimit: {
+      requestsPerSecond: 5,
+    },
+    creditCost: 1,
+  },
+
+  // Piloterr - LinkedIn Company
+  {
+    key: 'piloterr.linkedin_company',
+    providerKey: 'piloterr',
+    actionKey: 'linkedin_company',
+    name: 'LinkedIn Company',
+    description: 'Scrape a LinkedIn company page to get company info, size, industry, specialties, and more',
+    tags: ['linkedin', 'company', 'scraping', 'social', 'enrichment', 'piloterr', 'company data', 'firmographics'],
+    inputs: [
+      {
+        key: 'query',
+        label: 'LinkedIn Company URL',
+        description: 'The LinkedIn company page URL to scrape',
+        required: true,
+        type: 'url',
+        placeholder: 'e.g., https://linkedin.com/company/google',
+      },
+    ],
+    output: {
+      primaryField: 'name',
+      storeMode: 'full_object',
+    },
+    endpoint: {
+      method: 'GET',
+      url: 'https://piloterr.com/api/v2/linkedin/company',
+      authHeader: 'x-api-key',
+    },
+    rateLimit: {
+      requestsPerSecond: 5,
+    },
+    creditCost: 1,
   },
 ];
 

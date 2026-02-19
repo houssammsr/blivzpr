@@ -45,3 +45,6 @@ ai-enrichement-aws/node_modules
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# internal notes
+integration-ideas.md
