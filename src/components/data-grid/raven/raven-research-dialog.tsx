@@ -35,6 +35,9 @@ import { ConditionalFormulaBuilder } from '../conditional/conditional-formula-bu
 import { evaluateConditionOnRows, validateConditionalFormula } from '@/lib/conditional/evaluate-condition';
 import type { ListColumn } from '@/db/schema';
 import { AiProviderSelector, type AIProvider } from '../ai-provider-selector';
+import { InsufficientCreditsDialog } from '../insufficient-credits-dialog';
+import { checkEnrichmentCredits, reserveEnrichmentCredits, type CreditCheckResult } from '@/lib/credits/enrichment-credits';
+import { requiresCredits } from '@/lib/credits/credit-costs';
 
 interface ColumnOption {
   key: string;
@@ -114,6 +117,10 @@ export function RavenResearchDialog({
   
   // Rate limit dialog state (for non-BYOK with too many rows)
   const [showRateLimitDialog, setShowRateLimitDialog] = useState(false);
+
+  // Credit check state
+  const [showInsufficientCreditsDialog, setShowInsufficientCreditsDialog] = useState(false);
+  const [creditCheckResult, setCreditCheckResult] = useState<CreditCheckResult | null>(null);
   
   // Reset form when dialog opens/closes
   useEffect(() => {
@@ -385,9 +392,27 @@ export function RavenResearchDialog({
       }
     }
 
+    // Check credits before submission
+    const taskType = searchEngine === 'tavily' ? 'hawk' : 'eagle';
+    if (requiresCredits(taskType)) {
+      const rowCount = filteredRowsForConditional.length;
+      const creditResult = await checkEnrichmentCredits(taskType, rowCount);
+      if (!creditResult.canAfford) {
+        setCreditCheckResult(creditResult);
+        setShowInsufficientCreditsDialog(true);
+        return;
+      }
+      // Reserve credits before submission
+      const reservation = await reserveEnrichmentCredits(taskType, rowCount, `pending_${Date.now()}`, listId, columnName.trim());
+      if (!reservation.success) {
+        setError(reservation.error || 'Failed to reserve credits');
+        return;
+      }
+    }
+
     // All checks passed, execute submission
     await executeSubmission();
-  }, [columnName, aiPrompt, allColumnsValid, useBYOK, rows.length, aiProvider, filteredRowsForConditional.length, executeSubmission, searchEngine]);
+  }, [columnName, aiPrompt, allColumnsValid, useBYOK, rows.length, aiProvider, filteredRowsForConditional.length, executeSubmission, searchEngine, listId]);
 
   const handleSubmitLegacy = useCallback(async () => {
     // This is kept for reference but no longer used
@@ -643,6 +668,30 @@ export function RavenResearchDialog({
         onOpenChange={setShowRateLimitDialog}
         rowCount={rows.length}
       />
+
+      {/* Insufficient Credits Dialog */}
+      {creditCheckResult && (
+        <InsufficientCreditsDialog
+          open={showInsufficientCreditsDialog}
+          onOpenChange={setShowInsufficientCreditsDialog}
+          availableCredits={creditCheckResult.available}
+          requiredCredits={creditCheckResult.required}
+          totalRows={creditCheckResult.totalRows}
+          affordableRows={creditCheckResult.affordableRows}
+          costPerTask={creditCheckResult.costPerTask}
+          onRunPartial={async (rowCount) => {
+            setShowInsufficientCreditsDialog(false);
+            const taskType = searchEngine === 'tavily' ? 'hawk' : 'eagle';
+            const reservation = await reserveEnrichmentCredits(taskType, rowCount, `partial_${Date.now()}`, listId, columnName.trim());
+            if (reservation.success) {
+              await executeSubmission(rowCount);
+            } else {
+              setError(reservation.error || 'Failed to reserve credits');
+            }
+          }}
+          isLoading={isCreating || isProcessing}
+        />
+      )}
 
     </Dialog>
   );

@@ -27,6 +27,9 @@ import type { ListColumn } from '@/db/schema';
 import { AiProviderSelector, type AIProvider } from '../ai-provider-selector';
 import { createScrapeAnswerColumn } from '@/lib/data-grid/scrape-answer-actions';
 import { submitEnrichmentJob, type RowData } from '@/lib/aws-enrichment-client';
+import { InsufficientCreditsDialog } from '../insufficient-credits-dialog';
+import { checkEnrichmentCredits, reserveEnrichmentCredits, type CreditCheckResult } from '@/lib/credits/enrichment-credits';
+import { requiresCredits } from '@/lib/credits/credit-costs';
 
 interface ColumnOption {
   key: string;
@@ -92,6 +95,10 @@ export function ScrapeAnswerDialog({
   
   // Rate limit dialog state (for non-BYOK with too many rows)
   const [showRateLimitDialog, setShowRateLimitDialog] = useState(false);
+
+  // Credit check state
+  const [showInsufficientCreditsDialog, setShowInsufficientCreditsDialog] = useState(false);
+  const [creditCheckResult, setCreditCheckResult] = useState<CreditCheckResult | null>(null);
   
   useEffect(() => {
     if (open) {
@@ -293,9 +300,25 @@ export function ScrapeAnswerDialog({
       }
     }
 
+    // Check credits before submission
+    if (requiresCredits('scrape_answer')) {
+      const rowCount = filteredRowsForConditional.length;
+      const creditResult = await checkEnrichmentCredits('scrape_answer', rowCount);
+      if (!creditResult.canAfford) {
+        setCreditCheckResult(creditResult);
+        setShowInsufficientCreditsDialog(true);
+        return;
+      }
+      const reservation = await reserveEnrichmentCredits('scrape_answer', rowCount, `pending_${Date.now()}`, listId, columnName.trim());
+      if (!reservation.success) {
+        setError(reservation.error || 'Failed to reserve credits');
+        return;
+      }
+    }
+
     // All checks passed, execute submission
     await executeSubmission();
-  }, [columnName, aiPrompt, allColumnsValid, useBYOK, rows.length, aiProvider, filteredRowsForConditional.length, executeSubmission]);
+  }, [columnName, aiPrompt, allColumnsValid, useBYOK, rows.length, aiProvider, filteredRowsForConditional.length, executeSubmission, listId]);
 
   const canSubmit =
     columnName.trim() &&
@@ -470,6 +493,29 @@ export function ScrapeAnswerDialog({
         onOpenChange={setShowRateLimitDialog}
         rowCount={rows.length}
       />
+
+      {/* Insufficient Credits Dialog */}
+      {creditCheckResult && (
+        <InsufficientCreditsDialog
+          open={showInsufficientCreditsDialog}
+          onOpenChange={setShowInsufficientCreditsDialog}
+          availableCredits={creditCheckResult.available}
+          requiredCredits={creditCheckResult.required}
+          totalRows={creditCheckResult.totalRows}
+          affordableRows={creditCheckResult.affordableRows}
+          costPerTask={creditCheckResult.costPerTask}
+          onRunPartial={async (rowCount) => {
+            setShowInsufficientCreditsDialog(false);
+            const reservation = await reserveEnrichmentCredits('scrape_answer', rowCount, `partial_${Date.now()}`, listId, columnName.trim());
+            if (reservation.success) {
+              await executeSubmission(rowCount);
+            } else {
+              setError(reservation.error || 'Failed to reserve credits');
+            }
+          }}
+          isLoading={isCreating || isProcessing}
+        />
+      )}
 
     </Dialog>
   );

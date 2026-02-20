@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { FileSpreadsheet, Link2, Key } from 'lucide-react';
+import { FileSpreadsheet, Link2, Key, CreditCard } from 'lucide-react';
 
 import { NavUser } from '@/components/nav-user';
 import { TeamSwitcher } from '@/components/team-switcher';
@@ -36,6 +36,11 @@ const navItems = [
     title: 'API Keys',
     path: '/settings/api-keys',
     icon: Key,
+  },
+  {
+    title: 'Billing',
+    path: '/billing',
+    icon: CreditCard,
   },
 ];
 
