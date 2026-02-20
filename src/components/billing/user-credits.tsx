@@ -39,9 +39,18 @@ type UserCreditsProps = {
   }>;
   subscriptionInfo?: SubscriptionInfo | null;
   trialCreditsInfo?: TrialCreditsInfo | null;
+  hasActiveSubscription?: boolean;
 };
 
-export function UserCredits({ userId, balance, purchasedBalance, creditPacks, subscriptionInfo, trialCreditsInfo }: UserCreditsProps) {
+export function UserCredits({
+  userId,
+  balance,
+  purchasedBalance,
+  creditPacks,
+  subscriptionInfo,
+  trialCreditsInfo,
+  hasActiveSubscription = false,
+}: UserCreditsProps) {
   const [isLoading, setIsLoading] = useState<number | null>(null);
 
   const handleBuyCredits = async (variantId: number) => {
@@ -67,12 +76,12 @@ export function UserCredits({ userId, balance, purchasedBalance, creditPacks, su
     <div>
       <h2 className="mb-4 text-2xl font-bold tracking-tight">Credits</h2>
 
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 mb-6">
+      <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-4">
         {/* Main Credit Balance */}
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle>Your Credit Balance</CardTitle>
-            <CardDescription>Used for AI Research and Scrape & Answers Feature, 2 Credit per row</CardDescription>
+            <CardDescription>1 credit per row</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="flex items-center">
@@ -80,7 +89,7 @@ export function UserCredits({ userId, balance, purchasedBalance, creditPacks, su
               <div className="text-muted-foreground ml-2 text-lg">credits available</div>
             </div>
             {trialCreditsInfo && purchasedBalance > 0 && (
-              <div className="mt-3 text-sm text-muted-foreground">
+              <div className="text-muted-foreground mt-3 text-sm">
                 <span>{purchasedBalance.toLocaleString()} purchased</span>
                 <span className="mx-2">+</span>
                 <span>{trialCreditsInfo.balance.toLocaleString()} trial</span>
@@ -93,18 +102,21 @@ export function UserCredits({ userId, balance, purchasedBalance, creditPacks, su
         {trialCreditsInfo && (
           <Card className="border-amber-500/20 bg-amber-500/5">
             <CardHeader>
-              <CardTitle className="text-lg flex items-center gap-2">
-                Trial Credits
-              </CardTitle>
+              <CardTitle className="flex items-center gap-2 text-lg">Trial Credits</CardTitle>
               <CardDescription>
                 You have {trialCreditsInfo.balance.toLocaleString()} free trial credits
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <p className="text-sm text-muted-foreground">
-                Expires: <span className="font-medium text-amber-600">{formatDate(trialCreditsInfo.expiresAt.toISOString())}</span>
+              <p className="text-muted-foreground text-sm">
+                Expires:{' '}
+                <span className="font-medium text-amber-600">
+                  {formatDate(trialCreditsInfo.expiresAt.toISOString())}
+                </span>
               </p>
-              <p className="text-xs text-muted-foreground mt-1">Trial credits are used first before purchased credits.</p>
+              <p className="text-muted-foreground mt-1 text-xs">
+                Trial credits are used first before purchased credits.
+              </p>
             </CardContent>
           </Card>
         )}
@@ -115,13 +127,16 @@ export function UserCredits({ userId, balance, purchasedBalance, creditPacks, su
             <CardHeader>
               <CardTitle className="text-lg">Subscription Credits</CardTitle>
               <CardDescription>
-                Your {subscriptionInfo.planName} plan includes {subscriptionInfo.monthlyCredits.toLocaleString()} credits each {subscriptionInfo.interval}
+                Your {subscriptionInfo.planName} plan includes{' '}
+                {subscriptionInfo.monthlyCredits.toLocaleString()} credits each{' '}
+                {subscriptionInfo.interval}
               </CardDescription>
             </CardHeader>
             <CardContent>
               {subscriptionInfo.renewsAt && (
-                <p className="text-sm text-muted-foreground">
-                  Next credit renewal: <span className="font-medium">{formatDate(subscriptionInfo.renewsAt)}</span>
+                <p className="text-muted-foreground text-sm">
+                  Next credit renewal:{' '}
+                  <span className="font-medium">{formatDate(subscriptionInfo.renewsAt)}</span>
                 </p>
               )}
             </CardContent>
@@ -133,29 +148,42 @@ export function UserCredits({ userId, balance, purchasedBalance, creditPacks, su
         <div>
           <h3 className="mb-4 text-lg font-medium">Purchase More Credits</h3>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {creditPacks.map(pack => (
-              <Card key={pack.id}>
-                <CardHeader>
-                  <CardTitle>{pack.name}</CardTitle>
-                  <CardDescription>One-time purchase</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">${parseFloat(pack.price) / 100}</div>
-                  <div className="text-muted-foreground">{pack.creditAmount} credits</div>
-                </CardContent>
-                <CardFooter>
-                  <Button
-                    className="w-full"
-                    onClick={() => handleBuyCredits(pack.variantId)}
-                    disabled={isLoading === pack.variantId}
-                  >
-                    {isLoading === pack.variantId ? 'Processing...' : 'Buy Credits'}
-                  </Button>
-                </CardFooter>
-              </Card>
-            ))}
-          </div>
+          {!hasActiveSubscription ? (
+            <Card className="border-muted">
+              <CardContent className="py-8 text-center">
+                <p className="text-muted-foreground">
+                  Credit packs are available for Pro plan subscribers.
+                </p>
+                <p className="text-muted-foreground mt-1 text-sm">
+                  Subscribe to a plan to purchase additional credits.
+                </p>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {creditPacks.map(pack => (
+                <Card key={pack.id}>
+                  <CardHeader>
+                    <CardTitle>{pack.name}</CardTitle>
+                    <CardDescription>One-time purchase</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold">${parseFloat(pack.price) / 100}</div>
+                    <div className="text-muted-foreground">{pack.creditAmount} credits</div>
+                  </CardContent>
+                  <CardFooter>
+                    <Button
+                      className="w-full"
+                      onClick={() => handleBuyCredits(pack.variantId)}
+                      disabled={isLoading === pack.variantId}
+                    >
+                      {isLoading === pack.variantId ? 'Processing...' : 'Buy Credits'}
+                    </Button>
+                  </CardFooter>
+                </Card>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>
