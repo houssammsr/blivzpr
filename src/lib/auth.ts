@@ -3,15 +3,46 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { bearer, admin } from 'better-auth/plugins';
 import { db } from '@/db/drizzle';
 import { schema } from '@/db/schema';
+import { listsDb } from '@/db/lists-drizzle';
+import { user_credits } from '@/db/lists-schema';
 import { nextCookies } from 'better-auth/next-js';
 import { sendVerificationEmail, sendPasswordResetEmail } from './email/actions';
 import { ac, adminRole } from './auth/permissions';
+
+// Trial credits configuration
+const TRIAL_CREDITS_AMOUNT = 1000;
+const TRIAL_CREDITS_DURATION_DAYS = 14; // 2 weeks
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
     provider: 'pg',
     schema,
   }),
+  databaseHooks: {
+    user: {
+      create: {
+        after: async (user) => {
+          // Grant trial credits to new users
+          try {
+            const expiresAt = new Date();
+            expiresAt.setDate(expiresAt.getDate() + TRIAL_CREDITS_DURATION_DAYS);
+
+            await listsDb.insert(user_credits).values({
+              userId: user.id,
+              balance: '0',
+              trialBalance: String(TRIAL_CREDITS_AMOUNT),
+              trialExpiresAt: expiresAt,
+              updatedAt: new Date(),
+            });
+
+            console.log(`Granted ${TRIAL_CREDITS_AMOUNT} trial credits to new user ${user.id}, expires ${expiresAt.toISOString()}`);
+          } catch (error) {
+            console.error('Failed to grant trial credits to new user:', error);
+          }
+        },
+      },
+    },
+  },
   emailAndPassword: {
     enabled: true,
     requireEmailVerification: true,
