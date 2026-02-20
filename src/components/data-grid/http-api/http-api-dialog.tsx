@@ -32,6 +32,9 @@ import {
 import { Loader2, Plus, Trash2, Globe, AlertCircle, TestTube2, Filter } from 'lucide-react';
 import { createHttpApiColumn, type HttpApiConfig } from '@/lib/data-grid/http-api-actions';
 import { submitEnrichmentJob } from '@/lib/aws-enrichment-client';
+import { InsufficientCreditsDialog } from '../insufficient-credits-dialog';
+import { checkEnrichmentCredits, reserveEnrichmentCredits, type CreditCheckResult } from '@/lib/credits/enrichment-credits';
+import { requiresCredits } from '@/lib/credits/credit-costs';
 import { validateEndpointHost, type HostValidationResult } from '@/lib/http-api/host-validation-actions';
 import { HostReviewRequestDialog } from './host-review-request-dialog';
 import { detectSecretsInRequest } from '@/lib/http-api/secret-detection';
@@ -273,6 +276,10 @@ export function HttpApiDialog({
   const [secretFieldName, setSecretFieldName] = useState('');
   const [secretLocation, setSecretLocation] = useState<'header' | 'query'>('header');
   const [pendingAction, setPendingAction] = useState<'test' | 'submit' | null>(null);
+
+  // Credit check state
+  const [showInsufficientCreditsDialog, setShowInsufficientCreditsDialog] = useState(false);
+  const [creditCheckResult, setCreditCheckResult] = useState<CreditCheckResult | null>(null);
 
   // Conditional runs state
   const [conditionalEnabled, setConditionalEnabled] = useState(false);
@@ -630,6 +637,24 @@ export function HttpApiDialog({
           setBlockedHost(validation.host);
           setBlockedEndpoint(validation.endpoint);
           setHostReviewDialogOpen(true);
+          setIsSubmitting(false);
+          return;
+        }
+      }
+
+      // Check credits before submission
+      if (requiresCredits('http_api')) {
+        const rowCount = filteredRowsForConditional.length;
+        const creditResult = await checkEnrichmentCredits('http_api', rowCount);
+        if (!creditResult.canAfford) {
+          setCreditCheckResult(creditResult);
+          setShowInsufficientCreditsDialog(true);
+          setIsSubmitting(false);
+          return;
+        }
+        const reservation = await reserveEnrichmentCredits('http_api', rowCount, `pending_${Date.now()}`, listId, columnName.trim());
+        if (!reservation.success) {
+          setError(reservation.error || 'Failed to reserve credits');
           setIsSubmitting(false);
           return;
         }
@@ -1178,6 +1203,29 @@ export function HttpApiDialog({
         fieldName={secretFieldName}
         location={secretLocation}
       />
+
+      {/* Insufficient Credits Dialog */}
+      {creditCheckResult && (
+        <InsufficientCreditsDialog
+          open={showInsufficientCreditsDialog}
+          onOpenChange={setShowInsufficientCreditsDialog}
+          availableCredits={creditCheckResult.available}
+          requiredCredits={creditCheckResult.required}
+          totalRows={creditCheckResult.totalRows}
+          affordableRows={creditCheckResult.affordableRows}
+          costPerTask={creditCheckResult.costPerTask}
+          onRunPartial={async (rowCount) => {
+            setShowInsufficientCreditsDialog(false);
+            const reservation = await reserveEnrichmentCredits('http_api', rowCount, `partial_${Date.now()}`, listId, columnName.trim());
+            if (reservation.success) {
+              handleSubmit();
+            } else {
+              setError(reservation.error || 'Failed to reserve credits');
+            }
+          }}
+          isLoading={isSubmitting}
+        />
+      )}
     </Dialog>
   );
 }

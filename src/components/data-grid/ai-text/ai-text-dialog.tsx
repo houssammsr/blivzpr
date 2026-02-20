@@ -21,6 +21,9 @@ import { AI_PROVIDER_CONFIGS } from '../ai-provider-selector';
 import { createAiTextColumn } from '@/lib/data-grid/ai-text-actions';
 import { submitEnrichmentJob, type RowData } from '@/lib/aws-enrichment-client';
 import { toast } from 'sonner';
+import { InsufficientCreditsDialog } from '../insufficient-credits-dialog';
+import { checkEnrichmentCredits, reserveEnrichmentCredits, type CreditCheckResult } from '@/lib/credits/enrichment-credits';
+import { requiresCredits } from '@/lib/credits/credit-costs';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   Collapsible,
@@ -100,6 +103,10 @@ export function AiTextDialog({
   
   // Rate limit dialog state (for non-BYOK with too many rows)
   const [showRateLimitDialog, setShowRateLimitDialog] = useState(false);
+
+  // Credit check state
+  const [showInsufficientCreditsDialog, setShowInsufficientCreditsDialog] = useState(false);
+  const [creditCheckResult, setCreditCheckResult] = useState<CreditCheckResult | null>(null);
 
   // Reset form when dialog opens/closes
   useEffect(() => {
@@ -223,6 +230,22 @@ export function AiTextDialog({
         console.error('Error checking provider API key:', error);
         setIsCheckingApiKey(false);
         // Continue anyway if check fails - backend will handle it
+      }
+    }
+
+    // Check credits before submission
+    if (requiresCredits('aitext')) {
+      const rowCount = filteredRowsForConditional.length;
+      const creditResult = await checkEnrichmentCredits('aitext', rowCount);
+      if (!creditResult.canAfford) {
+        setCreditCheckResult(creditResult);
+        setShowInsufficientCreditsDialog(true);
+        return;
+      }
+      const reservation = await reserveEnrichmentCredits('aitext', rowCount, `pending_${Date.now()}`, listId, columnName.trim());
+      if (!reservation.success) {
+        setError(reservation.error || 'Failed to reserve credits');
+        return;
       }
     }
 
@@ -533,6 +556,29 @@ export function AiTextDialog({
         onOpenChange={setShowRateLimitDialog}
         rowCount={rows.length}
       />
+
+      {/* Insufficient Credits Dialog */}
+      {creditCheckResult && (
+        <InsufficientCreditsDialog
+          open={showInsufficientCreditsDialog}
+          onOpenChange={setShowInsufficientCreditsDialog}
+          availableCredits={creditCheckResult.available}
+          requiredCredits={creditCheckResult.required}
+          totalRows={creditCheckResult.totalRows}
+          affordableRows={creditCheckResult.affordableRows}
+          costPerTask={creditCheckResult.costPerTask}
+          onRunPartial={async (rowCount) => {
+            setShowInsufficientCreditsDialog(false);
+            const reservation = await reserveEnrichmentCredits('aitext', rowCount, `partial_${Date.now()}`, listId, columnName.trim());
+            if (reservation.success) {
+              handleSubmit();
+            } else {
+              setError(reservation.error || 'Failed to reserve credits');
+            }
+          }}
+          isLoading={isCreating || isProcessing}
+        />
+      )}
     </Dialog>
   );
 }

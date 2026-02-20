@@ -323,10 +323,10 @@ class PostgresService:
         'raven': 2,
         'falcon': 2,
         'falcon_v2': 2,
-        'hawk': 2,
-        'aitext': 0,
-        'http_api': 0,
-        'integration': 0,
+        'hawk': 1,
+        'aitext': 1,
+        'http_api': 1,
+        'integration': 1,
     }
 
     async def refund_failed_task_credits(
