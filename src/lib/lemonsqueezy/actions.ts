@@ -3,7 +3,7 @@
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
-import { eq, sql, and, notInArray, isNotNull } from 'drizzle-orm';
+import { eq, sql, and, notInArray } from 'drizzle-orm';
 import {
   listProducts,
   createCheckout,
@@ -11,7 +11,6 @@ import {
   updateSubscription,
   listPrices,
   getProduct,
-  type Variant,
 } from '@lemonsqueezy/lemonsqueezy.js';
 import { listsDb } from '@/db/lists-drizzle';
 import {
@@ -516,7 +515,7 @@ async function processSubscriptionCreated(data: any, meta: any) {
   }
 }
 
-async function processSubscriptionUpdated(data: any, meta: any) {
+async function processSubscriptionUpdated(data: any, _meta: any) {
   try {
     const attributes = data.attributes;
     const subscriptionId = data.id;
