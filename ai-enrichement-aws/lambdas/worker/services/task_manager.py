@@ -348,6 +348,30 @@ class TaskManager:
                         f"createdAt={created_at_str!r}"
                     )
 
+                # Refund credits for failed tasks (non-blocking)
+                if failed_tasks > 0:
+                    try:
+                        task_type = job.get('taskType', '')
+                        user_id = job.get('userId', '')
+                        if task_type and user_id:
+                            from .database_service import PostgresService
+                            pg_service = PostgresService()
+                            refund_ok = await pg_service.refund_failed_task_credits(
+                                user_id=user_id,
+                                job_id=job_id,
+                                task_type=task_type,
+                                failed_count=failed_tasks
+                            )
+                            if refund_ok:
+                                logger.info(f"Credit refund completed for job {job_id}")
+                            else:
+                                logger.warning(f"Credit refund failed for job {job_id}")
+                            await pg_service.close()
+                        else:
+                            logger.warning(f"Cannot refund credits: missing taskType or userId in job {job_id}")
+                    except Exception as refund_err:
+                        logger.error(f"Credit refund error for job {job_id}: {refund_err}")
+
                 # Send job completion notification
                 await self._notify_job_completion(job_id, final_status, total_tasks, completed_tasks, failed_tasks)
 

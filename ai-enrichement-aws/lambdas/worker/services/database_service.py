@@ -316,11 +316,126 @@ class PostgresService:
             logger.error(f"Batch write failed: {e}")
             raise DatabaseError(f"Batch write failed: {str(e)}")
     
+    # Credit costs per task type (must match frontend CREDIT_COSTS)
+    CREDIT_COSTS = {
+        'eagle': 2,
+        'scrape_answer': 2,
+        'raven': 2,
+        'falcon': 2,
+        'falcon_v2': 2,
+        'hawk': 2,
+        'aitext': 0,
+        'http_api': 0,
+        'integration': 0,
+    }
+
+    async def refund_failed_task_credits(
+        self,
+        user_id: str,
+        job_id: str,
+        task_type: str,
+        failed_count: int
+    ) -> bool:
+        """
+        Refund credits for failed tasks after job completion.
+
+        Args:
+            user_id: User identifier
+            job_id: Job identifier
+            task_type: Type of task (eagle, scrape_answer, etc.)
+            failed_count: Number of failed tasks
+
+        Returns:
+            True if refund was successful
+        """
+
+        if failed_count <= 0:
+            return True
+
+        cost_per_task = self.CREDIT_COSTS.get(task_type, 0)
+        refund_amount = cost_per_task * failed_count
+
+        if refund_amount <= 0:
+            return True
+
+        try:
+            await self._initialize_engine()
+
+            async with self.async_session_factory() as session:
+                try:
+                    # Get current user credits
+                    result = await session.execute(
+                        text('SELECT balance FROM user_credits WHERE "user_id" = :user_id'),
+                        {"user_id": user_id}
+                    )
+                    row = result.fetchone()
+
+                    if not row:
+                        logger.warning(f"No credit record found for user {user_id}")
+                        return False
+
+                    current_balance = float(row[0])
+                    new_balance = current_balance + refund_amount
+
+                    # Update balance
+                    await session.execute(
+                        text(
+                            'UPDATE user_credits SET balance = :new_balance, '
+                            '"updated_at" = CURRENT_TIMESTAMP '
+                            'WHERE "user_id" = :user_id'
+                        ),
+                        {"new_balance": str(new_balance), "user_id": user_id}
+                    )
+
+                    # Create refund transaction record
+                    import json
+                    meta = json.dumps({
+                        "jobId": job_id,
+                        "taskType": task_type,
+                        "failedCount": failed_count,
+                        "costPerTask": cost_per_task,
+                        "reason": "failed_tasks",
+                        "source": "aws_worker"
+                    })
+
+                    await session.execute(
+                        text(
+                            'INSERT INTO credit_transactions '
+                            '(id, "user_id", type, amount, meta, "created_at") '
+                            'VALUES (gen_random_uuid(), :user_id, :type, :amount, :meta::jsonb, CURRENT_TIMESTAMP)'
+                        ),
+                        {
+                            "user_id": user_id,
+                            "type": "refund",
+                            "amount": str(refund_amount),
+                            "meta": meta
+                        }
+                    )
+
+                    await session.commit()
+
+                    logger.info(
+                        f"Refunded {refund_amount} credits to user {user_id} "
+                        f"for {failed_count} failed tasks in job {job_id}"
+                    )
+                    return True
+
+                except Exception as e:
+                    await session.rollback()
+                    logger.error(f"Failed to refund credits: {e}")
+                    return False
+                finally:
+                    await session.close()
+
+        except Exception as e:
+            logger.error(f"Error in refund_failed_task_credits: {e}")
+            return False
+
     async def close(self):
         """
         Close database connections (called on Lambda shutdown)
         """
-        
+
         if self.async_engine:
             await self.async_engine.dispose()
             logger.info("PostgreSQL connections closed")

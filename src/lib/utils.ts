@@ -19,6 +19,13 @@ export function formatDate(dateString: string): string {
   }).format(date);
 }
 
+/**
+ * Checks if a subscription status is valid (not cancelled/expired/unpaid)
+ */
+export function isValidSubscription(status: string): boolean {
+  return status !== 'cancelled' && status !== 'expired' && status !== 'unpaid';
+}
+
 export function formatBytes(
   bytes: number,
   opts: {

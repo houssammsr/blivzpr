@@ -5,6 +5,8 @@ import {
   boolean,
   integer,
   jsonb,
+  serial,
+  decimal,
 } from 'drizzle-orm/pg-core';
 
 // ==========================================
@@ -164,6 +166,90 @@ export const listRows = pgTable('list_rows', {
 });
 
 // ==========================================
+// Payment & Credits (5 tables)
+// ==========================================
+
+// Plans table - stores subscription plan details from Lemon Squeezy
+export const plans = pgTable('plans', {
+  id: serial('id').primaryKey(),
+  name: text('name').notNull(),
+  description: text('description'),
+  price: text('price').notNull(),
+  interval: text('interval'),
+  intervalCount: integer('intervalCount'),
+  isUsageBased: boolean('isUsageBased').default(false),
+  productId: integer('productId').notNull(),
+  productName: text('productName'),
+  variantId: integer('variantId').unique().notNull(),
+  trialInterval: text('trialInterval'),
+  trialIntervalCount: integer('trialIntervalCount'),
+  sort: integer('sort'),
+  creditAmount: integer('creditAmount'), // nullable; >0 only for single-payment credit packs
+  monthlyCredits: integer('monthly_credits'), // nullable; >0 for subscription plans that include credits
+});
+
+// Subscriptions table - stores user subscription details
+export const subscriptions = pgTable('subscription', {
+  id: serial('id').primaryKey(),
+  lemonSqueezyId: text('lemonSqueezyId').unique().notNull(),
+  orderId: integer('orderId').notNull(),
+  name: text('name').notNull(),
+  email: text('email').notNull(),
+  status: text('status').notNull(),
+  statusFormatted: text('statusFormatted').notNull(),
+  renewsAt: text('renewsAt'),
+  endsAt: text('endsAt'),
+  trialEndsAt: text('trialEndsAt'),
+  price: text('price').notNull(),
+  isUsageBased: boolean('isUsageBased').default(false),
+  isPaused: boolean('isPaused').default(false),
+  subscriptionItemId: serial('subscriptionItemId'),
+  userId: text('userId').notNull(),
+  planId: integer('planId')
+    .notNull()
+    .references(() => plans.id),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+// User credits table - stores user credit balance
+export const user_credits = pgTable('user_credits', {
+  userId: text('user_id').primaryKey(),
+  balance: decimal('balance', { precision: 10, scale: 2 }).notNull().default('0'),
+  trialBalance: decimal('trial_balance', { precision: 10, scale: 2 }).notNull().default('0'),
+  trialExpiresAt: timestamp('trial_expires_at'),
+  updatedAt: timestamp('updated_at')
+    .$defaultFn(() => /* @__PURE__ */ new Date())
+    .notNull(),
+});
+
+// Credit transactions table - stores credit transaction history
+export const credit_transactions = pgTable('credit_transactions', {
+  id: text('id')
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
+  userId: text('user_id').notNull(),
+  type: text('type').notNull(), // purchase | spend | manual | refund | subscription_grant
+  amount: decimal('amount', { precision: 10, scale: 2 }).notNull(),
+  meta: jsonb('meta'),
+  createdAt: timestamp('created_at').$defaultFn(() => /* @__PURE__ */ new Date()),
+});
+
+// Credit grants table - tracks monthly credit grants from subscriptions
+export const credit_grants = pgTable('credit_grants', {
+  id: text('id')
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
+  userId: text('user_id').notNull(),
+  subscriptionId: text('subscription_id').notNull(),
+  amount: decimal('amount', { precision: 10, scale: 2 }).notNull(),
+  billingPeriodStart: timestamp('billing_period_start').notNull(),
+  billingPeriodEnd: timestamp('billing_period_end').notNull(),
+  grantedAt: timestamp('granted_at')
+    .$defaultFn(() => /* @__PURE__ */ new Date())
+    .notNull(),
+});
+
+// ==========================================
 // Requests & Reviews (3 tables)
 // ==========================================
 
@@ -238,6 +324,11 @@ export const listsSchema = {
   hostReviewRequests,
   integrationRequests,
   featureRequests,
+  plans,
+  subscriptions,
+  user_credits,
+  credit_transactions,
+  credit_grants,
 };
 
 // ==========================================
@@ -262,3 +353,13 @@ export type IntegrationRequest = typeof integrationRequests.$inferSelect;
 export type NewIntegrationRequest = typeof integrationRequests.$inferInsert;
 export type FeatureRequest = typeof featureRequests.$inferSelect;
 export type NewFeatureRequest = typeof featureRequests.$inferInsert;
+export type Plan = typeof plans.$inferSelect;
+export type NewPlan = typeof plans.$inferInsert;
+export type Subscription = typeof subscriptions.$inferSelect;
+export type NewSubscription = typeof subscriptions.$inferInsert;
+export type UserCredit = typeof user_credits.$inferSelect;
+export type NewUserCredit = typeof user_credits.$inferInsert;
+export type CreditTransaction = typeof credit_transactions.$inferSelect;
+export type NewCreditTransaction = typeof credit_transactions.$inferInsert;
+export type CreditGrant = typeof credit_grants.$inferSelect;
+export type NewCreditGrant = typeof credit_grants.$inferInsert;
