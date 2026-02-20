@@ -67,5 +67,6 @@ export function hasBearerToken(): boolean {
 export function clearBearerToken(): void {
   if (typeof window === 'undefined') return;
   localStorage.removeItem('bearer_token');
+  localStorage.removeItem('bearer_token_user_id');
   console.log('[Bearer Token] Token cleared from storage');
 }
