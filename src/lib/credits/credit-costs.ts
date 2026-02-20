@@ -3,14 +3,15 @@
  */
 
 export const CREDIT_COSTS = {
-  eagle: 2, // AI Research (Raven)
-  scrape_answer: 2, // Scrape & Answer
-  aitext: 0, // AI Text - free
-  http_api: 0, // HTTP API - free
-  integration: 0, // Integration - free
-  raven: 2, // Legacy Raven - same as eagle
-  falcon: 2, // Falcon research
-  falcon_v2: 2, // Falcon V2 research
+  eagle: 1, // AI Research (Raven)
+  scrape_answer: 1, // Scrape & Answer
+  aitext: 1, // AI Text
+  http_api: 1, // HTTP API
+  integration: 1, // Integration
+  hawk: 1, // Hawk
+  raven: 1, // Legacy Raven - same as eagle
+  falcon: 1, // Falcon research
+  falcon_v2: 1, // Falcon V2 research
 } as const;
 
 export type TaskType = keyof typeof CREDIT_COSTS;

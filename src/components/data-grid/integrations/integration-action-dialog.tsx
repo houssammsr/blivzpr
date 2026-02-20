@@ -47,6 +47,9 @@ import {
 } from '@/lib/integrations/connection-actions';
 import { createIntegrationColumn } from '@/lib/integrations/column-actions';
 import { submitEnrichmentJob, getWebSocketUrl } from '@/lib/aws-enrichment-client';
+import { InsufficientCreditsDialog } from '../insufficient-credits-dialog';
+import { checkEnrichmentCredits, reserveEnrichmentCredits, type CreditCheckResult } from '@/lib/credits/enrichment-credits';
+import { requiresCredits } from '@/lib/credits/credit-costs';
 
 interface IntegrationActionDialogProps {
   open: boolean;
@@ -84,6 +87,10 @@ export function IntegrationActionDialog({
   const [inlineApiKey, setInlineApiKey] = useState('');
   const [creatingConnection, setCreatingConnection] = useState(false);
   
+  // Credit check state
+  const [showInsufficientCreditsDialog, setShowInsufficientCreditsDialog] = useState(false);
+  const [creditCheckResult, setCreditCheckResult] = useState<CreditCheckResult | null>(null);
+
   // Submission
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isTesting, setIsTesting] = useState(false);
@@ -267,6 +274,22 @@ export function IntegrationActionDialog({
 
   const handleSubmit = async () => {
     if (!canSubmit) return;
+
+    // Check credits before submission
+    if (requiresCredits('integration')) {
+      const rowCount = rowsToProcess.length;
+      const creditResult = await checkEnrichmentCredits('integration', rowCount);
+      if (!creditResult.canAfford) {
+        setCreditCheckResult(creditResult);
+        setShowInsufficientCreditsDialog(true);
+        return;
+      }
+      const reservation = await reserveEnrichmentCredits('integration', rowCount, `pending_${Date.now()}`, listId, columnName.trim());
+      if (!reservation.success) {
+        toast.error(reservation.error || 'Failed to reserve credits');
+        return;
+      }
+    }
 
     setIsSubmitting(true);
     try {
@@ -595,6 +618,29 @@ export function IntegrationActionDialog({
             Run on {rowsToProcess.length} rows
           </Button>
         </DialogFooter>
+
+        {/* Insufficient Credits Dialog */}
+        {creditCheckResult && (
+          <InsufficientCreditsDialog
+            open={showInsufficientCreditsDialog}
+            onOpenChange={setShowInsufficientCreditsDialog}
+            availableCredits={creditCheckResult.available}
+            requiredCredits={creditCheckResult.required}
+            totalRows={creditCheckResult.totalRows}
+            affordableRows={creditCheckResult.affordableRows}
+            costPerTask={creditCheckResult.costPerTask}
+            onRunPartial={async (rowCount) => {
+              setShowInsufficientCreditsDialog(false);
+              const reservation = await reserveEnrichmentCredits('integration', rowCount, `partial_${Date.now()}`, listId, columnName.trim());
+              if (reservation.success) {
+                handleSubmit();
+              } else {
+                toast.error(reservation.error || 'Failed to reserve credits');
+              }
+            }}
+            isLoading={isSubmitting}
+          />
+        )}
       </DialogContent>
     </Dialog>
   );

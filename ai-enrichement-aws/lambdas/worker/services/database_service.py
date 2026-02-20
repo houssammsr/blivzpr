@@ -318,15 +318,15 @@ class PostgresService:
     
     # Credit costs per task type (must match frontend CREDIT_COSTS)
     CREDIT_COSTS = {
-        'eagle': 2,
-        'scrape_answer': 2,
-        'raven': 2,
-        'falcon': 2,
-        'falcon_v2': 2,
-        'hawk': 2,
-        'aitext': 0,
-        'http_api': 0,
-        'integration': 0,
+        'eagle': 1,
+        'scrape_answer': 1,
+        'raven': 1,
+        'falcon': 1,
+        'falcon_v2': 1,
+        'hawk': 1,
+        'aitext': 1,
+        'http_api': 1,
+        'integration': 1,
     }
 
     async def refund_failed_task_credits(
