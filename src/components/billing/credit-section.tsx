@@ -68,6 +68,8 @@ export async function CreditSection() {
       }
     : null;
 
+  const hasActiveSubscription = !!activeSubscription;
+
   return (
     <UserCredits
       userId={session.user.id}
@@ -76,6 +78,7 @@ export async function CreditSection() {
       creditPacks={creditPacks}
       subscriptionInfo={subscriptionInfo}
       trialCreditsInfo={trialCreditsInfo}
+      hasActiveSubscription={hasActiveSubscription}
     />
   );
 }

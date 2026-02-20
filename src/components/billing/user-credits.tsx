@@ -39,9 +39,10 @@ type UserCreditsProps = {
   }>;
   subscriptionInfo?: SubscriptionInfo | null;
   trialCreditsInfo?: TrialCreditsInfo | null;
+  hasActiveSubscription?: boolean;
 };
 
-export function UserCredits({ userId, balance, purchasedBalance, creditPacks, subscriptionInfo, trialCreditsInfo }: UserCreditsProps) {
+export function UserCredits({ userId, balance, purchasedBalance, creditPacks, subscriptionInfo, trialCreditsInfo, hasActiveSubscription = false }: UserCreditsProps) {
   const [isLoading, setIsLoading] = useState<number | null>(null);
 
   const handleBuyCredits = async (variantId: number) => {
@@ -72,7 +73,7 @@ export function UserCredits({ userId, balance, purchasedBalance, creditPacks, su
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle>Your Credit Balance</CardTitle>
-            <CardDescription>Used for AI Research and Scrape & Answers Feature, 2 Credit per row</CardDescription>
+            <CardDescription>1 credit per row</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="flex items-center">
@@ -133,29 +134,42 @@ export function UserCredits({ userId, balance, purchasedBalance, creditPacks, su
         <div>
           <h3 className="mb-4 text-lg font-medium">Purchase More Credits</h3>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {creditPacks.map(pack => (
-              <Card key={pack.id}>
-                <CardHeader>
-                  <CardTitle>{pack.name}</CardTitle>
-                  <CardDescription>One-time purchase</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">${parseFloat(pack.price) / 100}</div>
-                  <div className="text-muted-foreground">{pack.creditAmount} credits</div>
-                </CardContent>
-                <CardFooter>
-                  <Button
-                    className="w-full"
-                    onClick={() => handleBuyCredits(pack.variantId)}
-                    disabled={isLoading === pack.variantId}
-                  >
-                    {isLoading === pack.variantId ? 'Processing...' : 'Buy Credits'}
-                  </Button>
-                </CardFooter>
-              </Card>
-            ))}
-          </div>
+          {!hasActiveSubscription ? (
+            <Card className="border-muted">
+              <CardContent className="py-8 text-center">
+                <p className="text-muted-foreground">
+                  Credit packs are available for Pro plan subscribers.
+                </p>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Subscribe to a plan to purchase additional credits.
+                </p>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {creditPacks.map(pack => (
+                <Card key={pack.id}>
+                  <CardHeader>
+                    <CardTitle>{pack.name}</CardTitle>
+                    <CardDescription>One-time purchase</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold">${parseFloat(pack.price) / 100}</div>
+                    <div className="text-muted-foreground">{pack.creditAmount} credits</div>
+                  </CardContent>
+                  <CardFooter>
+                    <Button
+                      className="w-full"
+                      onClick={() => handleBuyCredits(pack.variantId)}
+                      disabled={isLoading === pack.variantId}
+                    >
+                      {isLoading === pack.variantId ? 'Processing...' : 'Buy Credits'}
+                    </Button>
+                  </CardFooter>
+                </Card>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>
