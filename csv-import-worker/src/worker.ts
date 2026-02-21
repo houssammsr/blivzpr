@@ -1,9 +1,9 @@
-import { parse } from "csv-parse/browser/esm";
+import { parse } from "csv-parse/browser/esm/sync";
 import { eq, sql } from "drizzle-orm";
-import { getDb, type Db } from "./db/drizzle";
+import { getDb } from "./db/drizzle";
 import { lists, listColumns, listRows } from "./db/schema";
 import { getObjectStream, deleteObject } from "./r2";
-import { createStatusClient, type StatusClient } from "./status";
+import { createStatusClient } from "./status";
 import {
   type WorkerMessage,
   type Bindings,
@@ -11,7 +11,6 @@ import {
   INSERT_BATCH_SIZE,
   MAX_FILE_SIZE,
   CPU_TIME_LIMIT_MS,
-  TIME_CHECK_INTERVAL,
 } from "./types";
 
 /**
@@ -65,43 +64,41 @@ export async function processImport(
       // Phase 1: Create list + columns in a small transaction
       await status.markRunning(jobId);
 
-      const result = await db.transaction(async (tx) => {
-        let newList;
-        try {
-          [newList] = await tx
+      // Check if list already exists for this jobId (idempotency on retry)
+      const existingList = await db
+        .select({ id: lists.id })
+        .from(lists)
+        .where(eq(lists.jobId, jobId))
+        .limit(1);
+
+      let createResult: { listId: string; alreadyExists: boolean };
+
+      if (existingList.length > 0) {
+        createResult = { listId: existingList[0].id, alreadyExists: true };
+      } else {
+        const txResult = await db.transaction(async (tx) => {
+          const [newList] = await tx
             .insert(lists)
             .values({ userId, name: listName, jobId })
             .returning({ id: lists.id });
-        } catch (error: any) {
-          if (error.code === "23505") {
-            const existingList = await tx
-              .select({ id: lists.id })
-              .from(lists)
-              .where(eq(lists.jobId, jobId))
-              .limit(1);
 
-            if (existingList.length > 0) {
-              return { listId: existingList[0].id, alreadyExists: true };
-            }
-          }
-          throw error;
-        }
+          const columnData = columns.map((col) => ({
+            listId: newList.id,
+            name: col.name,
+            key: col.key,
+            type: col.type,
+            order: col.order,
+          }));
+          await tx.insert(listColumns).values(columnData);
 
-        const columnData = columns.map((col) => ({
-          listId: newList.id,
-          name: col.name,
-          key: col.key,
-          type: col.type,
-          order: col.order,
-        }));
-        await tx.insert(listColumns).values(columnData);
+          return { listId: newList.id, alreadyExists: false };
+        });
+        createResult = txResult;
+      }
 
-        return { listId: newList.id, alreadyExists: false };
-      });
+      listId = createResult.listId;
 
-      listId = result.listId;
-
-      if (result.alreadyExists) {
+      if (createResult.alreadyExists) {
         const existingStatus = await status.getJobStatus(jobId);
         if (existingStatus?.state === "succeeded") {
           return; // Already completed
@@ -117,41 +114,92 @@ export async function processImport(
       .select({ count: sql<number>`cast(count(*) as integer)` })
       .from(listRows)
       .where(eq(listRows.listId, listId));
-    const processedRows = Number(count);
+    const alreadyProcessed = Number(count);
 
+    // Read entire CSV from R2 into memory (max 200MB)
     const { body: csvBody } = await getObjectStream(
       env.CSV_BUCKET,
       r2.key,
       MAX_FILE_SIZE
     );
+    const csvText = await new Response(csvBody).text();
 
-    // from_line is 1-indexed: skip header (if present) + already-processed rows
-    const fromLine = (firstRowIsHeader ? 2 : 1) + processedRows;
+    // Split into lines, determine which to skip
+    const dataStartLine = firstRowIsHeader ? 1 : 0; // 0-indexed
+    const lines = csvText.split("\n");
+    const headerLine = firstRowIsHeader ? lines[0] : undefined;
+    const dataLines = lines.slice(dataStartLine);
 
-    const result = await processCsvRows({
-      body: csvBody,
-      listId,
-      columns,
-      fromLine,
-      initialProcessedRows: processedRows,
-      jobId,
-      db,
-      status,
-      startTime,
-    });
+    // Skip already-processed rows
+    const remainingLines = dataLines.slice(alreadyProcessed);
 
-    if (result.completed) {
+    if (remainingLines.length === 0) {
       await status.markSucceeded(jobId, listId);
-      if (env.DELETE_R2_AFTER_IMPORT === "true") {
-        await deleteObject(env.CSV_BUCKET, r2.key);
+      return;
+    }
+
+    // Process in small chunks with time checks between each
+    const CHUNK_SIZE = 100; // Parse 100 lines at a time
+    let processedRows = alreadyProcessed;
+    let batch: Array<{ listId: string; data: Record<string, any> }> = [];
+    const columnMap = new Map(columns.map((col) => [col.name, col]));
+
+    for (let i = 0; i < remainingLines.length; i += CHUNK_SIZE) {
+      // Time check before each chunk
+      if (performance.now() - startTime >= CPU_TIME_LIMIT_MS) {
+        // Flush remaining batch
+        if (batch.length > 0) {
+          await db.insert(listRows).values(batch);
+          batch = [];
+        }
+        await status.reportProgress(jobId, processedRows);
+        // Self-enqueue continuation
+        await selfEnqueue(env, {
+          ...message,
+          listId,
+          processedRows,
+        });
+        return;
       }
-    } else {
-      // Time limit approaching — self-enqueue continuation
-      await selfEnqueue(env, {
-        ...message,
-        listId,
-        processedRows: result.processedRows,
-      });
+
+      // Build CSV string for this chunk (with header prepended)
+      const chunkLines = remainingLines.slice(i, i + CHUNK_SIZE);
+      const csvChunk = headerLine
+        ? headerLine + "\n" + chunkLines.join("\n")
+        : chunkLines.join("\n");
+
+      // Parse chunk synchronously
+      const records = parse(csvChunk, {
+        columns: columns.map((col) => col.name),
+        trim: true,
+        skip_empty_lines: true,
+        from_line: headerLine ? 2 : 1,
+      }) as Record<string, string>[];
+
+      for (const record of records) {
+        const dataObj = buildRowData(record, columnMap);
+        if (!dataObj) continue;
+
+        batch.push({ listId, data: dataObj });
+        processedRows++;
+
+        if (batch.length >= INSERT_BATCH_SIZE) {
+          await db.insert(listRows).values(batch);
+          batch = [];
+          await status.reportProgress(jobId, processedRows);
+        }
+      }
+    }
+
+    // Flush remaining
+    if (batch.length > 0) {
+      await db.insert(listRows).values(batch);
+    }
+    await status.reportProgress(jobId, processedRows);
+    await status.markSucceeded(jobId, listId);
+
+    if (env.DELETE_R2_AFTER_IMPORT === "true") {
+      await deleteObject(env.CSV_BUCKET, r2.key);
     }
   } catch (error) {
     const errorMessage =
@@ -212,137 +260,4 @@ function buildRowData(
   }
 
   return dataObj;
-}
-
-interface ProcessResult {
-  completed: boolean;
-  processedRows: number;
-}
-
-/**
- * Process CSV rows with per-batch commits and time-aware self-chaining.
- */
-async function processCsvRows(opts: {
-  body: ReadableStream;
-  listId: string;
-  columns: Column[];
-  fromLine: number;
-  initialProcessedRows: number;
-  jobId: string;
-  db: Db;
-  status: StatusClient;
-  startTime: number;
-}): Promise<ProcessResult> {
-  const {
-    body,
-    listId,
-    columns,
-    fromLine,
-    initialProcessedRows,
-    jobId,
-    db,
-    status,
-    startTime,
-  } = opts;
-
-  const reader = body.getReader();
-  const decoder = new TextDecoder();
-  const columnMap = new Map(columns.map((col) => [col.name, col]));
-
-  let processedRows = initialProcessedRows;
-  let batch: Array<{ listId: string; data: Record<string, any> }> = [];
-  let timeExceeded = false;
-
-  const parser = parse({
-    columns: columns.map((col) => col.name),
-    trim: true,
-    skip_empty_lines: true,
-    from_line: fromLine,
-  });
-
-  const processing = new Promise<ProcessResult>((resolve, reject) => {
-    parser.on("readable", async function () {
-      try {
-        let record: Record<string, string> | null;
-        while ((record = parser.read()) !== null) {
-          if (timeExceeded) return;
-
-          const dataObj = buildRowData(record, columnMap);
-          if (!dataObj) continue;
-
-          batch.push({ listId, data: dataObj });
-          processedRows++;
-
-          // Check time frequently — every N rows
-          if (processedRows % TIME_CHECK_INTERVAL === 0) {
-            const elapsed = performance.now() - startTime;
-            if (elapsed >= CPU_TIME_LIMIT_MS) {
-              // Flush whatever we have and bail
-              if (batch.length > 0) {
-                await db.insert(listRows).values(batch);
-                batch = [];
-                await status.reportProgress(jobId, processedRows);
-              }
-              timeExceeded = true;
-              parser.destroy();
-              reader.cancel().catch(() => {});
-              resolve({ completed: false, processedRows });
-              return;
-            }
-          }
-
-          if (batch.length >= INSERT_BATCH_SIZE) {
-            await db.insert(listRows).values(batch);
-            batch = [];
-            await status.reportProgress(jobId, processedRows);
-          }
-        }
-      } catch (err) {
-        parser.destroy(err instanceof Error ? err : new Error(String(err)));
-      }
-    });
-
-    parser.on("error", (err) => {
-      if (timeExceeded) return;
-      reject(new Error(`CSV parsing error: ${err.message}`));
-    });
-
-    parser.on("end", async () => {
-      if (timeExceeded) return;
-      try {
-        if (batch.length > 0) {
-          await db.insert(listRows).values(batch);
-        }
-        await status.reportProgress(jobId, processedRows);
-        resolve({ completed: true, processedRows });
-      } catch (err) {
-        reject(err);
-      }
-    });
-  });
-
-  // Feed R2 stream chunks to the parser with backpressure
-  try {
-    while (true) {
-      if (timeExceeded) break;
-      const { done, value } = await reader.read();
-      if (done) break;
-
-      const chunk = decoder.decode(value, { stream: true });
-      if (!parser.write(chunk)) {
-        await new Promise<void>((resolve) => parser.once("drain", resolve));
-      }
-    }
-    if (!timeExceeded) {
-      const remaining = decoder.decode();
-      if (remaining) parser.write(remaining);
-      parser.end();
-    }
-  } catch (err) {
-    if (!timeExceeded) {
-      parser.destroy(err instanceof Error ? err : new Error(String(err)));
-    }
-  }
-
-  return processing;
 }
