@@ -1,6 +1,6 @@
 import { parse } from "csv-parse/browser/esm";
-import { eq } from "drizzle-orm";
-import { getDb, type DbTransaction } from "./db/drizzle";
+import { eq, sql } from "drizzle-orm";
+import { getDb, type Db } from "./db/drizzle";
 import { lists, listColumns, listRows } from "./db/schema";
 import { getObjectStream, deleteObject } from "./r2";
 import { createStatusClient, type StatusClient } from "./status";
@@ -11,123 +11,148 @@ import {
   INSERT_BATCH_SIZE,
   PROGRESS_REPORT_INTERVAL,
   MAX_FILE_SIZE,
+  CPU_TIME_LIMIT_MS,
 } from "./types";
 
 /**
- * Process a CSV import job
+ * Self-enqueue a continuation message via QStash.
+ */
+async function selfEnqueue(
+  env: Bindings,
+  message: WorkerMessage
+): Promise<void> {
+  const url = `https://qstash.upstash.io/v2/publish/${encodeURIComponent(env.QSTASH_SELF_URL)}`;
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${env.QSTASH_TOKEN}`,
+      "Content-Type": "application/json",
+      "Upstash-Retries": "3",
+    },
+    body: JSON.stringify(message),
+  });
+
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(`Failed to self-enqueue: ${response.status} ${text}`);
+  }
+}
+
+/**
+ * Process a CSV import job.
+ * Supports self-chaining: if the CPU time limit is approached,
+ * the worker saves progress and re-enqueues itself via QStash.
  */
 export async function processImport(
   message: WorkerMessage,
   env: Bindings
 ): Promise<void> {
   const { jobId, listName, firstRowIsHeader, columns, r2, userId } = message;
+  const isContinuation = !!message.listId;
 
-  // Create per-request services from env bindings
   const db = getDb(env.DATABASE_URL);
   const status = createStatusClient(
     env.UPSTASH_REDIS_REST_URL,
     env.UPSTASH_REDIS_REST_TOKEN
   );
 
-  console.log(`Starting CSV import job ${jobId}`, {
-    listName,
-    firstRowIsHeader,
-    columnsCount: columns.length,
-    r2Key: r2.key,
-    userId,
-  });
+  const startTime = performance.now();
 
   try {
-    await status.markRunning(jobId);
+    let listId: string;
 
-    // Get CSV stream from R2 via native binding
-    const { body: csvBody, size } = await getObjectStream(
+    if (!isContinuation) {
+      // Phase 1: Create list + columns in a small transaction
+      await status.markRunning(jobId);
+
+      const result = await db.transaction(async (tx) => {
+        let newList;
+        try {
+          [newList] = await tx
+            .insert(lists)
+            .values({ userId, name: listName, jobId })
+            .returning({ id: lists.id });
+        } catch (error: any) {
+          if (error.code === "23505") {
+            const existingList = await tx
+              .select({ id: lists.id })
+              .from(lists)
+              .where(eq(lists.jobId, jobId))
+              .limit(1);
+
+            if (existingList.length > 0) {
+              return { listId: existingList[0].id, alreadyExists: true };
+            }
+          }
+          throw error;
+        }
+
+        const columnData = columns.map((col) => ({
+          listId: newList.id,
+          name: col.name,
+          key: col.key,
+          type: col.type,
+          order: col.order,
+        }));
+        await tx.insert(listColumns).values(columnData);
+
+        return { listId: newList.id, alreadyExists: false };
+      });
+
+      listId = result.listId;
+
+      if (result.alreadyExists) {
+        const existingStatus = await status.getJobStatus(jobId);
+        if (existingStatus?.state === "succeeded") {
+          return; // Already completed
+        }
+      }
+    } else {
+      listId = message.listId!;
+    }
+
+    // Phase 2: Process rows with per-batch commits and time awareness
+    // Count existing rows in DB for idempotent resume (handles crash mid-batch)
+    const [{ count }] = await db
+      .select({ count: sql<number>`cast(count(*) as integer)` })
+      .from(listRows)
+      .where(eq(listRows.listId, listId));
+    const processedRows = Number(count);
+
+    const { body: csvBody } = await getObjectStream(
       env.CSV_BUCKET,
       r2.key,
       MAX_FILE_SIZE
     );
 
-    console.log(`Processing CSV file: ${r2.key}`, {
-      size: `${(size / 1024 / 1024).toFixed(2)}MB`,
-      maxAllowed: `${(MAX_FILE_SIZE / 1024 / 1024).toFixed(0)}MB`,
+    // from_line is 1-indexed: skip header (if present) + already-processed rows
+    const fromLine = (firstRowIsHeader ? 2 : 1) + processedRows;
+
+    const result = await processCsvRows({
+      body: csvBody,
+      listId,
+      columns,
+      fromLine,
+      initialProcessedRows: processedRows,
+      jobId,
+      db,
+      status,
+      startTime,
     });
 
-    // Process CSV in transaction
-    let thisWorkerProcessedRows = false;
-    const result = await db.transaction(async (tx) => {
-      // Atomic insert with conflict handling for idempotency
-      let newList;
-      try {
-        [newList] = await tx
-          .insert(lists)
-          .values({ userId, name: listName, jobId })
-          .returning({ id: lists.id });
-      } catch (error: any) {
-        // Handle unique constraint violation on jobId
-        if (error.code === "23505") {
-          const existingList = await tx
-            .select({ id: lists.id })
-            .from(lists)
-            .where(eq(lists.jobId, jobId))
-            .limit(1);
-
-          if (existingList.length > 0) {
-            console.log(
-              `Job ${jobId} already processed, list exists: ${existingList[0].id}`
-            );
-            return { listId: existingList[0].id, isDuplicate: true };
-          }
-        }
-        throw error;
+    if (result.completed) {
+      await status.markSucceeded(jobId, listId);
+      if (env.DELETE_R2_AFTER_IMPORT === "true") {
+        await deleteObject(env.CSV_BUCKET, r2.key);
       }
-
-      console.log(`Created list ${newList.id} for job ${jobId}`);
-
-      // Insert column definitions
-      const columnData = columns.map((col) => ({
-        listId: newList.id,
-        name: col.name,
-        key: col.key,
-        type: col.type,
-        order: col.order,
-      }));
-
-      await tx.insert(listColumns).values(columnData);
-      console.log(
-        `Inserted ${columns.length} column definitions for list ${newList.id}`
-      );
-
-      // Process CSV rows
-      await processCsvRows(
-        csvBody,
-        newList.id,
-        columns,
-        firstRowIsHeader,
-        jobId,
-        tx,
-        status
-      );
-
-      thisWorkerProcessedRows = true;
-      return { listId: newList.id, isDuplicate: false };
-    });
-
-    if (thisWorkerProcessedRows) {
-      await status.markSucceeded(jobId, result.listId);
     } else {
-      console.log(
-        `Job ${jobId} was duplicate - not marking as succeeded (other worker may still be processing)`
-      );
+      // Time limit approaching — self-enqueue continuation
+      await selfEnqueue(env, {
+        ...message,
+        listId,
+        processedRows: result.processedRows,
+      });
     }
-
-    // Optional: Clean up R2 object
-    if (env.DELETE_R2_AFTER_IMPORT === "true") {
-      await deleteObject(env.CSV_BUCKET, r2.key);
-    }
-
-    console.log(
-      `Successfully completed CSV import job ${jobId}, created list ${result.listId}`
-    );
   } catch (error) {
     const errorMessage =
       error instanceof Error
@@ -141,13 +166,11 @@ export async function processImport(
 
 /**
  * Build a row data object from a parsed CSV record.
- * Handles type coercion for jsonb columns and empty row detection.
  */
 function buildRowData(
   record: Record<string, string>,
   columnMap: Map<string, Column>
 ): Record<string, any> | null {
-  // Skip completely empty rows
   const hasData = Object.values(record).some(
     (value) => value != null && String(value).trim() !== ""
   );
@@ -157,7 +180,7 @@ function buildRowData(
 
   for (const [columnName, rawValue] of Object.entries(record)) {
     const column = columnMap.get(columnName);
-    if (!column) continue; // Skip unknown columns
+    if (!column) continue;
 
     const trimmedValue =
       typeof rawValue === "string" ? rawValue.trim() : rawValue;
@@ -191,40 +214,59 @@ function buildRowData(
   return dataObj;
 }
 
+interface ProcessResult {
+  completed: boolean;
+  processedRows: number;
+}
+
 /**
- * Process CSV rows using csv-parse/browser/esm with Web ReadableStream.
- * Uses write()/drain backpressure pattern to feed R2 stream chunks to the parser.
+ * Process CSV rows with per-batch commits and time-aware self-chaining.
  */
-async function processCsvRows(
-  body: ReadableStream,
-  listId: string,
-  columns: Column[],
-  firstRowIsHeader: boolean,
-  jobId: string,
-  tx: DbTransaction,
-  status: StatusClient
-): Promise<void> {
+async function processCsvRows(opts: {
+  body: ReadableStream;
+  listId: string;
+  columns: Column[];
+  fromLine: number;
+  initialProcessedRows: number;
+  jobId: string;
+  db: Db;
+  status: StatusClient;
+  startTime: number;
+}): Promise<ProcessResult> {
+  const {
+    body,
+    listId,
+    columns,
+    fromLine,
+    initialProcessedRows,
+    jobId,
+    db,
+    status,
+    startTime,
+  } = opts;
+
   const reader = body.getReader();
   const decoder = new TextDecoder();
   const columnMap = new Map(columns.map((col) => [col.name, col]));
 
-  let processedRows = 0;
+  let processedRows = initialProcessedRows;
   let batch: Array<{ listId: string; data: Record<string, any> }> = [];
+  let timeExceeded = false;
 
-  // Configure csv-parse with canonical column headers
   const parser = parse({
     columns: columns.map((col) => col.name),
     trim: true,
     skip_empty_lines: true,
-    from_line: firstRowIsHeader ? 2 : 1,
+    from_line: fromLine,
   });
 
-  // Set up record consumption via the readable event
-  const processing = new Promise<void>((resolve, reject) => {
+  const processing = new Promise<ProcessResult>((resolve, reject) => {
     parser.on("readable", async function () {
       try {
         let record: Record<string, string> | null;
         while ((record = parser.read()) !== null) {
+          if (timeExceeded) return;
+
           const dataObj = buildRowData(record, columnMap);
           if (!dataObj) continue;
 
@@ -232,12 +274,26 @@ async function processCsvRows(
           processedRows++;
 
           if (batch.length >= INSERT_BATCH_SIZE) {
-            await insertBatch(tx, batch);
-            batch = [];
-          }
+            // Check CPU time before committing this batch
+            const elapsed = performance.now() - startTime;
+            if (elapsed >= CPU_TIME_LIMIT_MS) {
+              // Flush current batch and signal continuation
+              await db.insert(listRows).values(batch);
+              batch = [];
+              await status.reportProgress(jobId, processedRows);
+              timeExceeded = true;
+              parser.destroy();
+              reader.cancel().catch(() => {});
+              resolve({ completed: false, processedRows });
+              return;
+            }
 
-          if (processedRows % PROGRESS_REPORT_INTERVAL === 0) {
-            await status.reportProgress(jobId, processedRows);
+            await db.insert(listRows).values(batch);
+            batch = [];
+
+            if (processedRows % PROGRESS_REPORT_INTERVAL === 0) {
+              await status.reportProgress(jobId, processedRows);
+            }
           }
         }
       } catch (err) {
@@ -246,17 +302,18 @@ async function processCsvRows(
     });
 
     parser.on("error", (err) => {
+      if (timeExceeded) return; // Already resolved
       reject(new Error(`CSV parsing error: ${err.message}`));
     });
 
     parser.on("end", async () => {
+      if (timeExceeded) return; // Already resolved
       try {
         if (batch.length > 0) {
-          await insertBatch(tx, batch);
+          await db.insert(listRows).values(batch);
         }
         await status.reportProgress(jobId, processedRows);
-        console.log(`Processed ${processedRows} rows for list ${listId}`);
-        resolve();
+        resolve({ completed: true, processedRows });
       } catch (err) {
         reject(err);
       }
@@ -266,42 +323,25 @@ async function processCsvRows(
   // Feed R2 stream chunks to the parser with backpressure
   try {
     while (true) {
+      if (timeExceeded) break;
       const { done, value } = await reader.read();
       if (done) break;
 
       const chunk = decoder.decode(value, { stream: true });
       if (!parser.write(chunk)) {
-        // Backpressure: wait for the parser's internal buffer to drain
         await new Promise<void>((resolve) => parser.once("drain", resolve));
       }
     }
-    // Flush any remaining bytes from the decoder
-    const remaining = decoder.decode();
-    if (remaining) {
-      parser.write(remaining);
+    if (!timeExceeded) {
+      const remaining = decoder.decode();
+      if (remaining) parser.write(remaining);
+      parser.end();
     }
-    parser.end();
   } catch (err) {
-    parser.destroy(err instanceof Error ? err : new Error(String(err)));
+    if (!timeExceeded) {
+      parser.destroy(err instanceof Error ? err : new Error(String(err)));
+    }
   }
 
   return processing;
-}
-
-/**
- * Insert a batch of rows into the database
- */
-async function insertBatch(
-  tx: DbTransaction,
-  batch: Array<{ listId: string; data: Record<string, any> }>
-): Promise<void> {
-  if (batch.length === 0) return;
-
-  try {
-    await tx.insert(listRows).values(batch);
-    console.log(`Inserted batch of ${batch.length} rows`);
-  } catch (error) {
-    console.error(`Failed to insert batch of ${batch.length} rows:`, error);
-    throw error;
-  }
 }

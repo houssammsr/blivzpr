@@ -61,13 +61,6 @@ app.post("/qstash/import", async (c) => {
     );
   }
 
-  console.log(`Received CSV import job: ${message.jobId}`, {
-    listName: message.listName,
-    userId: message.userId,
-    columnsCount: message.columns.length,
-    r2Key: message.r2.key,
-  });
-
   // Process in background after responding
   c.executionCtx.waitUntil(
     processImport(message, c.env).catch((error) => {

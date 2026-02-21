@@ -7,5 +7,12 @@ compatibility_flags = ["nodejs_compat"]
 binding = "CSV_BUCKET"
 bucket_name = "csv-importer"
 
+[limits]
+cpu_ms = 30000
+
+[observability]
+enabled = true
+
 [vars]
 DELETE_R2_AFTER_IMPORT = "false"
+QSTASH_SELF_URL = "https://csv-import-worker.mansour-houssamm.workers.dev/qstash/import"

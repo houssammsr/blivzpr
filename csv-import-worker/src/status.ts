@@ -47,13 +47,6 @@ export function createStatusClient(redisUrl: string, redisToken: string) {
       };
 
       await redis.setex(`job:${jobId}`, 86400, JSON.stringify(updatedStatus));
-
-      console.log(`Updated job status for ${jobId}:`, {
-        state: updatedStatus.state,
-        processedRows: updatedStatus.processedRows,
-        listId: updatedStatus.listId,
-        error: updatedStatus.error,
-      });
     } catch (error) {
       console.error(`Failed to update job status for ${jobId}:`, error);
       throw error;

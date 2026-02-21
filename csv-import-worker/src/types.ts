@@ -6,6 +6,8 @@ export type Bindings = {
   DATABASE_URL: string;
   QSTASH_CURRENT_SIGNING_KEY: string;
   QSTASH_NEXT_SIGNING_KEY: string;
+  QSTASH_TOKEN: string;
+  QSTASH_SELF_URL: string;
   UPSTASH_REDIS_REST_URL: string;
   UPSTASH_REDIS_REST_TOKEN: string;
   DELETE_R2_AFTER_IMPORT: string;
@@ -38,12 +40,16 @@ export const EnqueuePayloadSchema = z.object({
   firstRowIsHeader: z.boolean(),
   columns: z.array(ColumnSchema).min(1),
   r2: R2Schema,
+  totalRows: z.number().optional(),
 });
 
 // WorkerMessage schema - EnqueuePayload + additional fields
 export const WorkerMessageSchema = EnqueuePayloadSchema.extend({
   userId: z.string(),
   requestedAt: z.string(),
+  // Continuation fields (present on self-enqueue, absent on first invocation)
+  listId: z.string().optional(),
+  processedRows: z.number().optional(),
 });
 
 // JobStatus schema
@@ -56,6 +62,7 @@ export const JobStatusSchema = z.object({
   startedAt: z.string().optional(),
   finishedAt: z.string().optional(),
   processedRows: z.number().optional(),
+  totalRows: z.number().optional(),
 });
 
 // TypeScript types inferred from schemas
@@ -67,8 +74,9 @@ export type R2Config = z.infer<typeof R2Schema>;
 
 // Constants
 export const INSERT_BATCH_SIZE = 500;
-export const PROGRESS_REPORT_INTERVAL = 1000; // Report progress every 1000 rows
+export const PROGRESS_REPORT_INTERVAL = 1000;
 export const MAX_FILE_SIZE = 200 * 1024 * 1024; // 200MB
+export const CPU_TIME_LIMIT_MS = 25_000; // Stop processing at 25s (5s safety margin from 30s limit)
 
 // Helper functions for header normalization (should match client-side logic)
 export function stripBom(str: string): string {
