@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { CheckCircle } from 'lucide-react';
 
-export default function SlackSuccessPage() {
+function SlackSuccessContent() {
   const searchParams = useSearchParams();
   const connectionId = searchParams.get('connectionId');
   const workspace = searchParams.get('workspace');
@@ -39,5 +39,13 @@ export default function SlackSuccessPage() {
         </p>
       </div>
     </div>
+  );
+}
+
+export default function SlackSuccessPage() {
+  return (
+    <Suspense fallback={<div className="flex min-h-screen items-center justify-center">Loading...</div>}>
+      <SlackSuccessContent />
+    </Suspense>
   );
 }

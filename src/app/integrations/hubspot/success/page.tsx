@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { CheckCircle } from 'lucide-react';
 
-export default function HubSpotSuccessPage() {
+function HubSpotSuccessContent() {
   const searchParams = useSearchParams();
   const connectionId = searchParams.get('connectionId');
   const portal = searchParams.get('portal');
@@ -39,5 +39,13 @@ export default function HubSpotSuccessPage() {
         </p>
       </div>
     </div>
+  );
+}
+
+export default function HubSpotSuccessPage() {
+  return (
+    <Suspense fallback={<div className="flex min-h-screen items-center justify-center">Loading...</div>}>
+      <HubSpotSuccessContent />
+    </Suspense>
   );
 }
