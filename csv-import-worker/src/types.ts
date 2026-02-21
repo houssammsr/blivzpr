@@ -76,7 +76,8 @@ export type R2Config = z.infer<typeof R2Schema>;
 export const INSERT_BATCH_SIZE = 250;
 export const PROGRESS_REPORT_INTERVAL = 5000;
 export const MAX_FILE_SIZE = 200 * 1024 * 1024; // 200MB
-export const CPU_TIME_LIMIT_MS = 25_000; // Stop processing at 25s (5s safety margin from 30s limit)
+export const CPU_TIME_LIMIT_MS = 10_000; // Stop processing at 10s wall clock (conservative — CF CPU limit counts differently)
+export const TIME_CHECK_INTERVAL = 50; // Check elapsed time every N rows
 
 // Helper functions for header normalization (should match client-side logic)
 export function stripBom(str: string): string {

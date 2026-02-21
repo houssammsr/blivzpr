@@ -11,6 +11,7 @@ import {
   INSERT_BATCH_SIZE,
   MAX_FILE_SIZE,
   CPU_TIME_LIMIT_MS,
+  TIME_CHECK_INTERVAL,
 } from "./types";
 
 /**
@@ -272,21 +273,25 @@ async function processCsvRows(opts: {
           batch.push({ listId, data: dataObj });
           processedRows++;
 
-          if (batch.length >= INSERT_BATCH_SIZE) {
-            // Check CPU time before committing this batch
+          // Check time frequently — every N rows
+          if (processedRows % TIME_CHECK_INTERVAL === 0) {
             const elapsed = performance.now() - startTime;
             if (elapsed >= CPU_TIME_LIMIT_MS) {
-              // Flush current batch and signal continuation
-              await db.insert(listRows).values(batch);
-              batch = [];
-              await status.reportProgress(jobId, processedRows);
+              // Flush whatever we have and bail
+              if (batch.length > 0) {
+                await db.insert(listRows).values(batch);
+                batch = [];
+                await status.reportProgress(jobId, processedRows);
+              }
               timeExceeded = true;
               parser.destroy();
               reader.cancel().catch(() => {});
               resolve({ completed: false, processedRows });
               return;
             }
+          }
 
+          if (batch.length >= INSERT_BATCH_SIZE) {
             await db.insert(listRows).values(batch);
             batch = [];
             await status.reportProgress(jobId, processedRows);
@@ -298,12 +303,12 @@ async function processCsvRows(opts: {
     });
 
     parser.on("error", (err) => {
-      if (timeExceeded) return; // Already resolved
+      if (timeExceeded) return;
       reject(new Error(`CSV parsing error: ${err.message}`));
     });
 
     parser.on("end", async () => {
-      if (timeExceeded) return; // Already resolved
+      if (timeExceeded) return;
       try {
         if (batch.length > 0) {
           await db.insert(listRows).values(batch);
