@@ -5,7 +5,7 @@ import { processImport } from "./worker";
 
 const app = new Hono<{ Bindings: Bindings }>();
 
-// Health check
+// Health check endpoint
 app.get("/health", (c) => {
   return c.json({
     status: "ok",
