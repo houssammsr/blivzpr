@@ -73,8 +73,8 @@ export type Column = z.infer<typeof ColumnSchema>;
 export type R2Config = z.infer<typeof R2Schema>;
 
 // Constants
-export const INSERT_BATCH_SIZE = 500;
-export const PROGRESS_REPORT_INTERVAL = 1000;
+export const INSERT_BATCH_SIZE = 250;
+export const PROGRESS_REPORT_INTERVAL = 5000;
 export const MAX_FILE_SIZE = 200 * 1024 * 1024; // 200MB
 export const CPU_TIME_LIMIT_MS = 25_000; // Stop processing at 25s (5s safety margin from 30s limit)
 

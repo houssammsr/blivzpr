@@ -9,7 +9,6 @@ import {
   type Bindings,
   type Column,
   INSERT_BATCH_SIZE,
-  PROGRESS_REPORT_INTERVAL,
   MAX_FILE_SIZE,
   CPU_TIME_LIMIT_MS,
 } from "./types";
@@ -290,10 +289,7 @@ async function processCsvRows(opts: {
 
             await db.insert(listRows).values(batch);
             batch = [];
-
-            if (processedRows % PROGRESS_REPORT_INTERVAL === 0) {
-              await status.reportProgress(jobId, processedRows);
-            }
+            await status.reportProgress(jobId, processedRows);
           }
         }
       } catch (err) {
