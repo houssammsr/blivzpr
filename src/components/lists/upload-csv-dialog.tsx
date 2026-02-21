@@ -61,6 +61,7 @@ export function UploadCsvDialog({ children, onSuccess }: UploadCsvDialogProps) {
   const [jobId, setJobId] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [isProcessing, setIsProcessing] = React.useState(false);
+  const [processedRows, setProcessedRows] = React.useState<number>(0);
   const [scanInfo, setScanInfo] = React.useState<{
     totalNonEmptyRows: number;
     firstRowValues: string[];
@@ -101,6 +102,7 @@ export function UploadCsvDialog({ children, onSuccess }: UploadCsvDialogProps) {
       setJobId(null);
       setError(null);
       setIsProcessing(false);
+      setProcessedRows(0);
       setScanInfo(null);
     }
     setOpen(newOpen);
@@ -328,6 +330,7 @@ export function UploadCsvDialog({ children, onSuccess }: UploadCsvDialogProps) {
           listName: listName.trim(),
           firstRowIsHeader,
           columns: preview.columns,
+          totalRows: preview.totalRows,
           r2: {
             bucket,
             key,
@@ -345,7 +348,7 @@ export function UploadCsvDialog({ children, onSuccess }: UploadCsvDialogProps) {
       setIsProcessing(true);
 
       // Start polling for job status
-      pollJobStatus(newJobId);
+      pollJobStatus(newJobId, preview.totalRows);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Upload failed';
       setError(message);
@@ -356,8 +359,12 @@ export function UploadCsvDialog({ children, onSuccess }: UploadCsvDialogProps) {
 
   // Poll job status
   const pollJobStatus = React.useCallback(
-    async (jobIdToPoll: string) => {
-      const maxAttempts = 60; // 5 minutes with 5s intervals
+    async (jobIdToPoll: string, expectedRows?: number) => {
+      // Scale timeout based on expected row count:
+      // Small files: 60 attempts (5 min). Large files: up to 360 attempts (30 min).
+      const baseAttempts = 60;
+      const extraAttempts = expectedRows ? Math.ceil(expectedRows / 5000) * 12 : 0;
+      const maxAttempts = Math.min(baseAttempts + extraAttempts, 360);
       let attempts = 0;
 
       const poll = async () => {
@@ -368,6 +375,10 @@ export function UploadCsvDialog({ children, onSuccess }: UploadCsvDialogProps) {
           }
 
           const jobStatus = await response.json();
+
+          if (typeof jobStatus.processedRows === 'number') {
+            setProcessedRows(jobStatus.processedRows);
+          }
 
           switch (jobStatus.state) {
             case 'succeeded':
@@ -390,7 +401,7 @@ export function UploadCsvDialog({ children, onSuccess }: UploadCsvDialogProps) {
             case 'queued':
               attempts++;
               if (attempts < maxAttempts) {
-                setTimeout(poll, 5000); // Poll every 5 seconds
+                setTimeout(poll, 5000);
               } else {
                 throw new Error('Import timed out');
               }
@@ -533,8 +544,26 @@ export function UploadCsvDialog({ children, onSuccess }: UploadCsvDialogProps) {
             <div className="flex flex-col items-center py-8">
               <Loader2 className="h-8 w-8 animate-spin" />
               <p className="text-muted-foreground mt-4 text-sm">
-                {step === 'uploading' ? 'Uploading file...' : 'Processing data...'}
+                {step === 'uploading'
+                  ? 'Uploading file...'
+                  : processedRows > 0
+                    ? `Processed ${processedRows.toLocaleString()}${
+                        preview?.totalRows
+                          ? ` of ~${preview.totalRows.toLocaleString()}`
+                          : ''
+                      } rows...`
+                    : 'Starting import...'}
               </p>
+              {step === 'processing' && processedRows > 0 && preview?.totalRows ? (
+                <div className="bg-muted mt-3 h-2 w-64 overflow-hidden rounded-full">
+                  <div
+                    className="bg-primary h-full rounded-full transition-all duration-500"
+                    style={{
+                      width: `${Math.min(100, (processedRows / preview.totalRows) * 100)}%`,
+                    }}
+                  />
+                </div>
+              ) : null}
               {jobId && <p className="text-muted-foreground/70 mt-2 text-xs">Job ID: {jobId}</p>}
             </div>
 

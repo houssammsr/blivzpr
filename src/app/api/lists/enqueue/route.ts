@@ -37,6 +37,7 @@ interface EnqueuePayload {
     type: ColumnType;
     order: number;
   }[];
+  totalRows?: number;
   r2: {
     bucket: string;
     key: string;
@@ -59,6 +60,7 @@ interface JobStatus {
   startedAt?: string;
   finishedAt?: string;
   processedRows?: number;
+  totalRows?: number;
 }
 
 export async function POST(request: NextRequest) {
@@ -130,6 +132,7 @@ export async function POST(request: NextRequest) {
       state: 'queued',
       userId: session.user.id,
       startedAt: new Date().toISOString(),
+      totalRows: body.totalRows,
     };
 
     // Store job status in Redis with 24-hour TTL

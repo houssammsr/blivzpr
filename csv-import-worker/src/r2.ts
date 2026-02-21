@@ -20,12 +20,6 @@ export async function getObjectStream(
     );
   }
 
-  console.log(`Successfully opened stream for ${key}`, {
-    size: object.size,
-    etag: object.etag,
-    uploaded: object.uploaded,
-  });
-
   return { body: object.body, size: object.size };
 }
 
@@ -38,7 +32,6 @@ export async function deleteObject(
 ): Promise<void> {
   try {
     await bucket.delete(key);
-    console.log(`Successfully deleted object: ${key}`);
   } catch (error) {
     console.error(`Failed to delete object from R2: ${key}`, error);
     // Don't throw - cleanup failure shouldn't fail the job
