@@ -1,10 +1,11 @@
 'use client';
 
+import { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
-export default function HubSpotErrorPage() {
+function HubSpotErrorContent() {
   const searchParams = useSearchParams();
   const error = searchParams.get('error');
 
@@ -44,5 +45,13 @@ export default function HubSpotErrorPage() {
         </Button>
       </div>
     </div>
+  );
+}
+
+export default function HubSpotErrorPage() {
+  return (
+    <Suspense fallback={<div className="flex min-h-screen items-center justify-center">Loading...</div>}>
+      <HubSpotErrorContent />
+    </Suspense>
   );
 }

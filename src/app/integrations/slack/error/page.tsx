@@ -1,10 +1,11 @@
 'use client';
 
+import { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
-export default function SlackErrorPage() {
+function SlackErrorContent() {
   const searchParams = useSearchParams();
   const error = searchParams.get('error');
 
@@ -44,5 +45,13 @@ export default function SlackErrorPage() {
         </Button>
       </div>
     </div>
+  );
+}
+
+export default function SlackErrorPage() {
+  return (
+    <Suspense fallback={<div className="flex min-h-screen items-center justify-center">Loading...</div>}>
+      <SlackErrorContent />
+    </Suspense>
   );
 }
