@@ -161,11 +161,7 @@ export const AddColumnHeader = forwardRef<any, AddColumnHeaderProps>((props, ref
                 <BrainCircuit size={16} className="opacity-60" aria-hidden="true" />
                 AI Research
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={handleAddScrapeAnswer}>
-                <ScanLine size={16} className="opacity-60" aria-hidden="true" />
-                Scrape & Answer
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={handleAddAiText}>
+<DropdownMenuItem onClick={handleAddAiText}>
                 <BotMessageSquare size={16} className="opacity-60" aria-hidden="true" />
                 AI Text
               </DropdownMenuItem>

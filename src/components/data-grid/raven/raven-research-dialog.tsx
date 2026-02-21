@@ -512,39 +512,11 @@ export function RavenResearchDialog({
 
           {/* Right Column - Configuration (1/2 width) */}
           <div className="space-y-6">
-            {/* Search Engine Selection */}
+            {/* Search Engine Info */}
             <div className="space-y-2">
-              <Label>AI Research Agent will use</Label>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setSearchEngine('tavily')}
-                  className={`px-3 py-2 text-sm rounded-md border transition-colors ${
-                    searchEngine === 'tavily'
-                      ? 'border-primary bg-primary/10 text-primary font-medium'
-                      : 'border-border bg-background text-muted-foreground hover:bg-muted'
-                  }`}
-                  disabled={isCreating || isProcessing}
-                >
-                  Tavily
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSearchEngine('brave')}
-                  className={`px-3 py-2 text-sm rounded-md border transition-colors ${
-                    searchEngine === 'brave'
-                      ? 'border-primary bg-primary/10 text-primary font-medium'
-                      : 'border-border bg-background text-muted-foreground hover:bg-muted'
-                  }`}
-                  disabled={isCreating || isProcessing}
-                >
-                  Brave + Crawl4AI
-                </button>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {searchEngine === 'tavily'
-                  ? 'Tavily handles both search and content extraction in one API.'
-                  : 'Uses Brave Search for discovery and Crawl4AI for page scraping.'}
+              <Label>Search Engine</Label>
+              <p className="text-sm text-muted-foreground">
+                AI Research will use Tavily
               </p>
             </div>
 
@@ -558,7 +530,7 @@ export function RavenResearchDialog({
               onReasoningModelChange={setReasoningModel}
               onScrapingModelChange={setScrapingModel}
               label="AI Provider & Models"
-              showScrapingModel={searchEngine === 'brave'}
+              showScrapingModel={false}
             />
 
             {/* Conditional Runs Section */}
