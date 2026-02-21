@@ -5,26 +5,26 @@ export type StatusClient = ReturnType<typeof createStatusClient>;
 
 /**
  * Create a status client bound to specific Redis credentials.
- * On CF Workers, env vars are per-request — no global process.env.
+ * Uses an in-memory cache to avoid redundant Redis GET calls.
  */
 export function createStatusClient(redisUrl: string, redisToken: string) {
   const redis = new Redis({ url: redisUrl, token: redisToken });
+  const cache = new Map<string, JobStatus>();
 
   async function getJobStatus(jobId: string): Promise<JobStatus | null> {
+    const cached = cache.get(jobId);
+    if (cached) return cached;
+
     try {
       const status = await redis.get(`job:${jobId}`);
+      if (!status) return null;
 
-      if (!status) {
-        return null;
-      }
+      const parsed = typeof status === 'object'
+        ? (status as JobStatus)
+        : JSON.parse(status as string) as JobStatus;
 
-      // @upstash/redis auto-deserializes JSON, so the value is already an object
-      if (typeof status === 'object') {
-        return status as JobStatus;
-      }
-
-      // Fallback for string values
-      return JSON.parse(status as string) as JobStatus;
+      cache.set(jobId, parsed);
+      return parsed;
     } catch (error) {
       console.error(`Failed to get job status for ${jobId}:`, error);
       return null;
@@ -33,11 +33,8 @@ export function createStatusClient(redisUrl: string, redisToken: string) {
 
   async function updateJobStatus(jobId: string, updates: Partial<JobStatus>): Promise<void> {
     try {
-      const currentStatus = await getJobStatus(jobId);
-
-      if (!currentStatus) {
-        console.warn(`Job ${jobId} not found in Redis, creating new status`);
-      }
+      // Read from cache instead of Redis GET
+      const currentStatus = cache.get(jobId) ?? await getJobStatus(jobId);
 
       const updatedStatus: JobStatus = {
         jobId,
@@ -46,6 +43,7 @@ export function createStatusClient(redisUrl: string, redisToken: string) {
         ...updates,
       };
 
+      cache.set(jobId, updatedStatus);
       await redis.setex(`job:${jobId}`, 86400, JSON.stringify(updatedStatus));
     } catch (error) {
       console.error(`Failed to update job status for ${jobId}:`, error);
