@@ -88,3 +88,45 @@ async def decrypt(encrypted_data: str, iv: str, tag: str) -> str:
     except Exception as e:
         logger.error(f"Decryption failed: {e}")
         raise Exception(f"Failed to decrypt: {str(e)}")
+
+
+async def encrypt_token(plaintext: str) -> dict:
+    """
+    Encrypt data using AES-256-GCM
+    Matches the TypeScript implementation in src/lib/encryption.ts
+    
+    Args:
+        plaintext: String to encrypt
+        
+    Returns:
+        Dict with encryptedData, iv, tag (all base64 encoded)
+    """
+    import os
+    
+    try:
+        key = await get_encryption_key()
+        
+        # Generate random 12-byte IV (standard for AES-GCM)
+        iv_bytes = os.urandom(12)
+        
+        aesgcm = AESGCM(key)
+        plaintext_bytes = plaintext.encode('utf-8')
+        
+        # Encrypt (returns ciphertext + tag concatenated)
+        encrypted_with_tag = aesgcm.encrypt(iv_bytes, plaintext_bytes, None)
+        
+        # Split: last 16 bytes is the auth tag
+        encrypted_bytes = encrypted_with_tag[:-16]
+        tag_bytes = encrypted_with_tag[-16:]
+        
+        result = {
+            'encryptedData': base64.b64encode(encrypted_bytes).decode('utf-8'),
+            'iv': base64.b64encode(iv_bytes).decode('utf-8'),
+            'tag': base64.b64encode(tag_bytes).decode('utf-8'),
+        }
+        
+        logger.debug("Encryption successful")
+        return result
+    except Exception as e:
+        logger.error(f"Encryption failed: {e}")
+        raise Exception(f"Failed to encrypt: {str(e)}")

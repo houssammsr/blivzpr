@@ -1,6 +1,10 @@
-# Adding New Integrations
+# Adding New Integrations (API Key)
 
-This guide walks you through adding a new third-party API integration to the application. We'll use **ZeroBounce** as an example.
+This guide walks you through adding a new **API key-based** integration to the application. These integrations use simple API keys for authentication (BYOK - Bring Your Own Key).
+
+> **Looking for OAuth integrations?** If you're adding an integration that requires users to connect their own accounts (HubSpot, Salesforce, Google Sheets, Slack, etc.), see [add-oauth-integrations.md](add-oauth-integrations.md)
+
+We'll use **ZeroBounce** as an example.
 
 ---
 
@@ -572,3 +576,21 @@ async def _execute_zerobounce(self, integration_key, integration, inputs, api_ke
 - Check existing integrations (Prospeo) for patterns
 - Review CloudWatch logs for debugging
 - Test with a free API tier first before using paid credits
+
+---
+
+## What About OAuth Integrations?
+
+This guide covers **API key integrations** where users provide their own API keys. For integrations where users need to **connect their own accounts** (OAuth), see:
+
+📖 **[add-oauth-integrations.md](add-oauth-integrations.md)**
+
+OAuth integrations include:
+- **CRMs**: HubSpot, Salesforce, Pipedrive
+- **Google**: Sheets, Gmail, Calendar (extends existing Google Slides)
+- **Outreach**: Outreach.io, Salesloft, Apollo sequences
+- **Notifications**: Slack, Discord, Microsoft Teams
+
+These allow users to:
+- **Pull** data from their own systems (e.g., "Is this email already in my HubSpot?")
+- **Push** enriched data to their systems (e.g., "Create this contact in my Salesforce")

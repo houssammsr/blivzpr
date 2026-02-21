@@ -10,13 +10,23 @@ import { googleOAuthConnections } from '@/db/schema';
 import { encrypt } from '@/lib/encryption';
 import { eq, and, isNull } from 'drizzle-orm';
 
-// Scopes required for Google Slides integration
-const GOOGLE_SLIDES_SCOPES = [
-  'https://www.googleapis.com/auth/presentations', // Read/write Google Slides
-  'https://www.googleapis.com/auth/drive.file', // Access files created by app or opened by user
+// Scopes required for Google integrations (Slides, Sheets, Gmail)
+const GOOGLE_INTEGRATION_SCOPES = [
+  // Core profile scopes
   'https://www.googleapis.com/auth/userinfo.email', // Get user email
   'https://www.googleapis.com/auth/userinfo.profile', // Get user profile info
+  // Drive scope (for file access)
+  'https://www.googleapis.com/auth/drive.file', // Access files created by app or opened by user
+  // Google Slides
+  'https://www.googleapis.com/auth/presentations', // Read/write Google Slides
+  // Google Sheets
+  'https://www.googleapis.com/auth/spreadsheets', // Read/write Google Sheets
+  // Gmail (send only)
+  'https://www.googleapis.com/auth/gmail.send', // Send emails
 ];
+
+// Legacy alias for backwards compatibility
+const GOOGLE_SLIDES_SCOPES = GOOGLE_INTEGRATION_SCOPES;
 
 interface GoogleUserInfo {
   id: string;
@@ -61,7 +71,7 @@ export class GoogleOAuthService {
 
     const authUrl = this.oauth2Client.generateAuthUrl({
       access_type: 'offline', // Required to get refresh token
-      scope: GOOGLE_SLIDES_SCOPES,
+      scope: GOOGLE_INTEGRATION_SCOPES,
       prompt: 'consent', // Force consent screen to ensure we get refresh token
       state,
       include_granted_scopes: true,
@@ -136,7 +146,7 @@ export class GoogleOAuthService {
       ? new Date(tokens.expiry_date)
       : null;
 
-    const scopes = tokens.scope || GOOGLE_SLIDES_SCOPES.join(' ');
+    const scopes = tokens.scope || GOOGLE_INTEGRATION_SCOPES.join(' ');
 
     // Check if connection already exists
     const existing = await listsDb
