@@ -61,20 +61,17 @@ app.post("/qstash/import", async (c) => {
     );
   }
 
-  // Process in background after responding
-  c.executionCtx.waitUntil(
-    processImport(message, c.env).catch((error) => {
-      console.error(
-        `Async processing failed for job ${message.jobId}:`,
-        error
-      );
-    })
-  );
-
-  return c.json({
-    message: "Job received and queued for processing",
-    jobId: message.jobId,
-  });
+  // Process synchronously so QStash retries on failure
+  try {
+    await processImport(message, c.env);
+    return c.json({ message: "Job processed", jobId: message.jobId });
+  } catch (error) {
+    console.error(`Processing failed for job ${message.jobId}:`, error);
+    return c.json(
+      { error: "Processing failed", jobId: message.jobId },
+      500
+    );
+  }
 });
 
 export default app;
