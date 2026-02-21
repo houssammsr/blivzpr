@@ -11,6 +11,9 @@ import re
 
 from utils.errors import IntegrationError, RateLimitError
 from .google_slides_service import GoogleSlidesService
+from .google_oauth_service import GoogleOAuthService
+from .hubspot_oauth_service import get_hubspot_oauth_service
+from .slack_oauth_service import get_slack_oauth_service
 
 logger = logging.getLogger(__name__)
 
@@ -1135,6 +1138,60 @@ INTEGRATIONS = {
         'dynamic_inputs': True,  # Placeholders extracted at runtime
         'input_keys': ['_template_id', '_folder_id', '_title'],  # Core inputs
     },
+    # Google Sheets integrations (OAuth)
+    'google_sheets.lookup_row': {
+        'provider': 'google_sheets',
+        'auth_type': 'oauth',
+        'input_keys': ['spreadsheet_id', 'sheet_name', 'search_column', 'search_value'],
+    },
+    'google_sheets.append_row': {
+        'provider': 'google_sheets',
+        'auth_type': 'oauth',
+        'input_keys': ['spreadsheet_id', 'sheet_name', 'row_data'],
+    },
+    'google_sheets.update_row': {
+        'provider': 'google_sheets',
+        'auth_type': 'oauth',
+        'input_keys': ['spreadsheet_id', 'sheet_name', 'search_column', 'search_value', 'update_data'],
+    },
+    # Gmail integrations (OAuth)
+    'gmail.send_email': {
+        'provider': 'gmail',
+        'auth_type': 'oauth',
+        'input_keys': ['to', 'subject', 'body', 'cc'],
+    },
+    # HubSpot integrations (OAuth)
+    'hubspot.lookup_contact': {
+        'provider': 'hubspot',
+        'auth_type': 'oauth',
+        'input_keys': ['email'],
+    },
+    'hubspot.create_contact': {
+        'provider': 'hubspot',
+        'auth_type': 'oauth',
+        'input_keys': ['email', 'firstname', 'lastname', 'company', 'phone', 'jobtitle'],
+    },
+    'hubspot.update_contact': {
+        'provider': 'hubspot',
+        'auth_type': 'oauth',
+        'input_keys': ['email', 'properties'],
+    },
+    'hubspot.lookup_company': {
+        'provider': 'hubspot',
+        'auth_type': 'oauth',
+        'input_keys': ['domain'],
+    },
+    # Slack integrations (OAuth)
+    'slack.send_message': {
+        'provider': 'slack',
+        'auth_type': 'oauth',
+        'input_keys': ['channel', 'text'],
+    },
+    'slack.send_dm': {
+        'provider': 'slack',
+        'auth_type': 'oauth',
+        'input_keys': ['user_email', 'text'],
+    },
 }
 
 
@@ -1146,6 +1203,9 @@ class IntegrationService:
     def __init__(self):
         self.client = httpx.AsyncClient(timeout=30.0)
         self.google_slides_service = GoogleSlidesService()
+        self.google_oauth_service = GoogleOAuthService()
+        self.hubspot_oauth_service = get_hubspot_oauth_service()
+        self.slack_oauth_service = get_slack_oauth_service()
     
     async def close(self):
         """Close the HTTP client"""
@@ -1733,6 +1793,34 @@ class IntegrationService:
             # Google Slides uses OAuth, not API key
             # connection_id and user_id are passed via input_mappings metadata
             return await self._execute_google_slides(
+                integration_key=integration_key,
+                integration=integration,
+                input_mappings=input_mappings,
+                row_data=row_data
+            )
+        elif provider == 'google_sheets':
+            return await self._execute_google_sheets(
+                integration_key=integration_key,
+                integration=integration,
+                input_mappings=input_mappings,
+                row_data=row_data
+            )
+        elif provider == 'gmail':
+            return await self._execute_gmail(
+                integration_key=integration_key,
+                integration=integration,
+                input_mappings=input_mappings,
+                row_data=row_data
+            )
+        elif provider == 'hubspot':
+            return await self._execute_hubspot(
+                integration_key=integration_key,
+                integration=integration,
+                input_mappings=input_mappings,
+                row_data=row_data
+            )
+        elif provider == 'slack':
+            return await self._execute_slack(
                 integration_key=integration_key,
                 integration=integration,
                 input_mappings=input_mappings,
@@ -4610,3 +4698,455 @@ class IntegrationService:
                 return str(value)  # JSON stringify for complex objects
         
         return re.sub(pattern, replace_match, template)
+
+    async def _execute_google_sheets(
+        self,
+        integration_key: str,
+        integration: Dict[str, Any],
+        input_mappings: Dict[str, Dict[str, Any]],
+        row_data: Dict[str, Any]
+    ) -> Dict[str, Any]:
+        """Execute Google Sheets integrations (lookup, append, update)."""
+        from googleapiclient.discovery import build
+        
+        logger.info(f"Executing Google Sheets integration: {integration_key}")
+        
+        connection_id = input_mappings.get('__connection_id__')
+        user_id = input_mappings.get('__user_id__')
+        
+        if not connection_id or not user_id:
+            raise IntegrationError("Missing connection_id or user_id for Google Sheets")
+        
+        # Get valid credentials
+        credentials = await self.google_oauth_service.get_valid_credentials(connection_id, user_id)
+        
+        # Build Sheets API service
+        service = build('sheets', 'v4', credentials=credentials)
+        
+        action = integration_key.split('.')[1]
+        
+        if action == 'lookup_row':
+            spreadsheet_id = self._resolve_input_value(input_mappings.get('spreadsheet_id', {}), row_data)
+            sheet_name = self._resolve_input_value(input_mappings.get('sheet_name', {}), row_data)
+            search_column = self._resolve_input_value(input_mappings.get('search_column', {}), row_data)
+            search_value = self._resolve_input_value(input_mappings.get('search_value', {}), row_data)
+            
+            # Get all data
+            result = service.spreadsheets().values().get(
+                spreadsheetId=spreadsheet_id,
+                range=sheet_name
+            ).execute()
+            
+            values = result.get('values', [])
+            if not values:
+                return {'found': False, 'rowData': None}
+            
+            headers = values[0]
+            search_col_idx = next(
+                (i for i, h in enumerate(headers) if h.lower() == search_column.lower()),
+                -1
+            )
+            
+            if search_col_idx == -1:
+                raise IntegrationError(f"Column '{search_column}' not found")
+            
+            for i, row in enumerate(values[1:], start=2):
+                if len(row) > search_col_idx and row[search_col_idx].lower() == search_value.lower():
+                    row_data_result = {headers[j]: row[j] if j < len(row) else '' for j in range(len(headers))}
+                    return {'found': True, 'rowIndex': i, 'rowData': row_data_result}
+            
+            return {'found': False, 'rowData': None}
+            
+        elif action == 'append_row':
+            spreadsheet_id = self._resolve_input_value(input_mappings.get('spreadsheet_id', {}), row_data)
+            sheet_name = self._resolve_input_value(input_mappings.get('sheet_name', {}), row_data)
+            row_data_json = self._resolve_input_value(input_mappings.get('row_data', {}), row_data)
+            
+            import json
+            row_obj = json.loads(row_data_json) if isinstance(row_data_json, str) else row_data_json
+            
+            # Get headers
+            headers_result = service.spreadsheets().values().get(
+                spreadsheetId=spreadsheet_id,
+                range=f"{sheet_name}!1:1"
+            ).execute()
+            headers = headers_result.get('values', [[]])[0]
+            
+            # Build row based on headers
+            new_row = [str(row_obj.get(h, '')) for h in headers]
+            
+            result = service.spreadsheets().values().append(
+                spreadsheetId=spreadsheet_id,
+                range=sheet_name,
+                valueInputOption='USER_ENTERED',
+                insertDataOption='INSERT_ROWS',
+                body={'values': [new_row]}
+            ).execute()
+            
+            return {'success': True, 'updatedRows': result.get('updates', {}).get('updatedRows', 0)}
+            
+        elif action == 'update_row':
+            spreadsheet_id = self._resolve_input_value(input_mappings.get('spreadsheet_id', {}), row_data)
+            sheet_name = self._resolve_input_value(input_mappings.get('sheet_name', {}), row_data)
+            search_column = self._resolve_input_value(input_mappings.get('search_column', {}), row_data)
+            search_value = self._resolve_input_value(input_mappings.get('search_value', {}), row_data)
+            update_data_json = self._resolve_input_value(input_mappings.get('update_data', {}), row_data)
+            
+            import json
+            update_obj = json.loads(update_data_json) if isinstance(update_data_json, str) else update_data_json
+            
+            # Lookup first
+            lookup_result = await self._execute_google_sheets(
+                'google_sheets.lookup_row',
+                integration,
+                {**input_mappings, '__connection_id__': connection_id, '__user_id__': user_id},
+                row_data
+            )
+            
+            if not lookup_result['found']:
+                return {'updated': False, 'error': 'Row not found'}
+            
+            row_idx = lookup_result['rowIndex']
+            existing = lookup_result['rowData']
+            
+            # Get headers
+            headers_result = service.spreadsheets().values().get(
+                spreadsheetId=spreadsheet_id,
+                range=f"{sheet_name}!1:1"
+            ).execute()
+            headers = headers_result.get('values', [[]])[0]
+            
+            # Merge update
+            updated_row = [str(update_obj.get(h, existing.get(h, ''))) for h in headers]
+            
+            service.spreadsheets().values().update(
+                spreadsheetId=spreadsheet_id,
+                range=f"{sheet_name}!A{row_idx}",
+                valueInputOption='USER_ENTERED',
+                body={'values': [updated_row]}
+            ).execute()
+            
+            return {'updated': True, 'rowIndex': row_idx}
+        
+        raise IntegrationError(f"Unknown Google Sheets action: {action}")
+
+    async def _execute_gmail(
+        self,
+        integration_key: str,
+        integration: Dict[str, Any],
+        input_mappings: Dict[str, Dict[str, Any]],
+        row_data: Dict[str, Any]
+    ) -> Dict[str, Any]:
+        """Execute Gmail send email."""
+        from googleapiclient.discovery import build
+        import base64
+        from email.mime.multipart import MIMEMultipart
+        from email.mime.text import MIMEText
+        
+        logger.info(f"Executing Gmail integration: {integration_key}")
+        
+        connection_id = input_mappings.get('__connection_id__')
+        user_id = input_mappings.get('__user_id__')
+        
+        if not connection_id or not user_id:
+            raise IntegrationError("Missing connection_id or user_id for Gmail")
+        
+        credentials = await self.google_oauth_service.get_valid_credentials(connection_id, user_id)
+        service = build('gmail', 'v1', credentials=credentials)
+        
+        to = self._resolve_input_value(input_mappings.get('to', {}), row_data)
+        subject = self._resolve_input_value(input_mappings.get('subject', {}), row_data)
+        body = self._resolve_input_value(input_mappings.get('body', {}), row_data)
+        cc = self._resolve_input_value(input_mappings.get('cc', {}), row_data)
+        
+        # Get sender email
+        profile = service.users().getProfile(userId='me').execute()
+        from_email = profile.get('emailAddress', '')
+        
+        # Create message
+        message = MIMEMultipart('alternative')
+        message['to'] = to
+        message['from'] = from_email
+        message['subject'] = subject
+        if cc:
+            message['cc'] = cc
+        
+        # Add plain text and HTML
+        text_part = MIMEText(body.replace('<[^>]*>', ''), 'plain')
+        html_part = MIMEText(body, 'html')
+        message.attach(text_part)
+        message.attach(html_part)
+        
+        # Encode
+        raw = base64.urlsafe_b64encode(message.as_bytes()).decode('utf-8')
+        
+        result = service.users().messages().send(
+            userId='me',
+            body={'raw': raw}
+        ).execute()
+        
+        return {
+            'success': True,
+            'messageId': result.get('id'),
+            'threadId': result.get('threadId')
+        }
+
+    async def _execute_hubspot(
+        self,
+        integration_key: str,
+        integration: Dict[str, Any],
+        input_mappings: Dict[str, Dict[str, Any]],
+        row_data: Dict[str, Any]
+    ) -> Dict[str, Any]:
+        """Execute HubSpot CRM integrations."""
+        logger.info(f"Executing HubSpot integration: {integration_key}")
+        
+        connection_id = input_mappings.get('__connection_id__')
+        user_id = input_mappings.get('__user_id__')
+        
+        if not connection_id or not user_id:
+            raise IntegrationError("Missing connection_id or user_id for HubSpot")
+        
+        access_token = await self.hubspot_oauth_service.get_valid_access_token(connection_id, user_id)
+        
+        action = integration_key.split('.')[1]
+        headers = {
+            'Authorization': f'Bearer {access_token}',
+            'Content-Type': 'application/json'
+        }
+        
+        if action == 'lookup_contact':
+            email = self._resolve_input_value(input_mappings.get('email', {}), row_data)
+            
+            response = await self.client.post(
+                'https://api.hubapi.com/crm/v3/objects/contacts/search',
+                headers=headers,
+                json={
+                    'filterGroups': [{
+                        'filters': [{
+                            'propertyName': 'email',
+                            'operator': 'EQ',
+                            'value': email
+                        }]
+                    }]
+                }
+            )
+            
+            if response.status_code != 200:
+                raise IntegrationError(f"HubSpot lookup failed: {response.text}")
+            
+            data = response.json()
+            results = data.get('results', [])
+            
+            if not results:
+                return {'found': False, 'contact': None}
+            
+            contact = results[0]
+            return {
+                'found': True,
+                'id': contact.get('id'),
+                **contact.get('properties', {})
+            }
+            
+        elif action == 'create_contact':
+            email = self._resolve_input_value(input_mappings.get('email', {}), row_data)
+            firstname = self._resolve_input_value(input_mappings.get('firstname', {}), row_data)
+            lastname = self._resolve_input_value(input_mappings.get('lastname', {}), row_data)
+            company = self._resolve_input_value(input_mappings.get('company', {}), row_data)
+            phone = self._resolve_input_value(input_mappings.get('phone', {}), row_data)
+            jobtitle = self._resolve_input_value(input_mappings.get('jobtitle', {}), row_data)
+            
+            properties = {'email': email}
+            if firstname:
+                properties['firstname'] = firstname
+            if lastname:
+                properties['lastname'] = lastname
+            if company:
+                properties['company'] = company
+            if phone:
+                properties['phone'] = phone
+            if jobtitle:
+                properties['jobtitle'] = jobtitle
+            
+            response = await self.client.post(
+                'https://api.hubapi.com/crm/v3/objects/contacts',
+                headers=headers,
+                json={'properties': properties}
+            )
+            
+            if response.status_code == 409:
+                # Contact exists, search and return
+                return await self._execute_hubspot(
+                    'hubspot.lookup_contact',
+                    integration,
+                    {**input_mappings, 'email': {'staticValue': email}},
+                    row_data
+                )
+            
+            if response.status_code not in (200, 201):
+                raise IntegrationError(f"HubSpot create failed: {response.text}")
+            
+            data = response.json()
+            return {
+                'created': True,
+                'id': data.get('id'),
+                **data.get('properties', {})
+            }
+            
+        elif action == 'update_contact':
+            email = self._resolve_input_value(input_mappings.get('email', {}), row_data)
+            properties_json = self._resolve_input_value(input_mappings.get('properties', {}), row_data)
+            
+            import json
+            properties = json.loads(properties_json) if isinstance(properties_json, str) else properties_json
+            
+            # Lookup contact first
+            lookup = await self._execute_hubspot(
+                'hubspot.lookup_contact',
+                integration,
+                {**input_mappings, 'email': {'staticValue': email}},
+                row_data
+            )
+            
+            if not lookup.get('found'):
+                return {'updated': False, 'error': 'Contact not found'}
+            
+            contact_id = lookup.get('id')
+            
+            response = await self.client.patch(
+                f'https://api.hubapi.com/crm/v3/objects/contacts/{contact_id}',
+                headers=headers,
+                json={'properties': properties}
+            )
+            
+            if response.status_code != 200:
+                raise IntegrationError(f"HubSpot update failed: {response.text}")
+            
+            return {'updated': True, 'id': contact_id}
+            
+        elif action == 'lookup_company':
+            domain = self._resolve_input_value(input_mappings.get('domain', {}), row_data)
+            
+            response = await self.client.post(
+                'https://api.hubapi.com/crm/v3/objects/companies/search',
+                headers=headers,
+                json={
+                    'filterGroups': [{
+                        'filters': [{
+                            'propertyName': 'domain',
+                            'operator': 'EQ',
+                            'value': domain
+                        }]
+                    }]
+                }
+            )
+            
+            if response.status_code != 200:
+                raise IntegrationError(f"HubSpot company lookup failed: {response.text}")
+            
+            data = response.json()
+            results = data.get('results', [])
+            
+            if not results:
+                return {'found': False, 'company': None}
+            
+            company = results[0]
+            return {
+                'found': True,
+                'id': company.get('id'),
+                **company.get('properties', {})
+            }
+        
+        raise IntegrationError(f"Unknown HubSpot action: {action}")
+
+    async def _execute_slack(
+        self,
+        integration_key: str,
+        integration: Dict[str, Any],
+        input_mappings: Dict[str, Dict[str, Any]],
+        row_data: Dict[str, Any]
+    ) -> Dict[str, Any]:
+        """Execute Slack integrations."""
+        logger.info(f"Executing Slack integration: {integration_key}")
+        
+        connection_id = input_mappings.get('__connection_id__')
+        user_id = input_mappings.get('__user_id__')
+        
+        if not connection_id or not user_id:
+            raise IntegrationError("Missing connection_id or user_id for Slack")
+        
+        access_token = await self.slack_oauth_service.get_access_token(connection_id, user_id)
+        
+        action = integration_key.split('.')[1]
+        headers = {
+            'Authorization': f'Bearer {access_token}',
+            'Content-Type': 'application/json'
+        }
+        
+        if action == 'send_message':
+            channel = self._resolve_input_value(input_mappings.get('channel', {}), row_data)
+            text = self._resolve_input_value(input_mappings.get('text', {}), row_data)
+            
+            response = await self.client.post(
+                'https://slack.com/api/chat.postMessage',
+                headers=headers,
+                json={'channel': channel, 'text': text}
+            )
+            
+            data = response.json()
+            if not data.get('ok'):
+                raise IntegrationError(f"Slack send failed: {data.get('error')}")
+            
+            return {
+                'success': True,
+                'ts': data.get('ts'),
+                'channel': data.get('channel')
+            }
+            
+        elif action == 'send_dm':
+            user_email = self._resolve_input_value(input_mappings.get('user_email', {}), row_data)
+            text = self._resolve_input_value(input_mappings.get('text', {}), row_data)
+            
+            # Lookup user by email
+            lookup_response = await self.client.get(
+                f'https://slack.com/api/users.lookupByEmail?email={user_email}',
+                headers=headers
+            )
+            
+            lookup_data = lookup_response.json()
+            if not lookup_data.get('ok'):
+                raise IntegrationError(f"Slack user lookup failed: {lookup_data.get('error')}")
+            
+            slack_user_id = lookup_data.get('user', {}).get('id')
+            
+            # Open DM channel
+            dm_response = await self.client.post(
+                'https://slack.com/api/conversations.open',
+                headers=headers,
+                json={'users': slack_user_id}
+            )
+            
+            dm_data = dm_response.json()
+            if not dm_data.get('ok'):
+                raise IntegrationError(f"Slack DM open failed: {dm_data.get('error')}")
+            
+            dm_channel = dm_data.get('channel', {}).get('id')
+            
+            # Send message
+            response = await self.client.post(
+                'https://slack.com/api/chat.postMessage',
+                headers=headers,
+                json={'channel': dm_channel, 'text': text}
+            )
+            
+            data = response.json()
+            if not data.get('ok'):
+                raise IntegrationError(f"Slack DM send failed: {data.get('error')}")
+            
+            return {
+                'success': True,
+                'ts': data.get('ts'),
+                'channel': dm_channel
+            }
+        
+        raise IntegrationError(f"Unknown Slack action: {action}")

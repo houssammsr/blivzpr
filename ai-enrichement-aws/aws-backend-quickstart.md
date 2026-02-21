@@ -150,11 +150,21 @@ Run each command **one by one**. Fill in your actual values.
 > **Important:** Do NOT include `?sslmode=require` or `?channel_binding=require` in the Neon URLs — asyncpg handles SSL automatically and these query params cause errors with SQLAlchemy's asyncpg dialect.
 
 ```powershell
-# Database (required — two separate Neon databases)
+# Database + OAuth credentials (required)
 aws secretsmanager create-secret --name enrichment/database --region us-east-1 `
-  --secret-string '{"NEON_DATABASE_URL":"postgresql://user:password@main-db-host/dbname","NEON_LISTS_DATABASE_URL":"postgresql://user:password@lists-db-host/dbname"}'
+  --secret-string '{
+    "NEON_DATABASE_URL":"postgresql://user:password@main-db-host/dbname",
+    "NEON_LISTS_DATABASE_URL":"postgresql://user:password@lists-db-host/dbname",
+    "GOOGLE_CLIENT_ID":"your-google-client-id.apps.googleusercontent.com",
+    "GOOGLE_CLIENT_SECRET":"your-google-client-secret",
+    "HUBSPOT_CLIENT_ID":"your-hubspot-client-id",
+    "HUBSPOT_CLIENT_SECRET":"your-hubspot-client-secret",
+    "SLACK_CLIENT_ID":"your-slack-client-id",
+    "SLACK_CLIENT_SECRET":"your-slack-client-secret"
+  }'
 # NEON_DATABASE_URL       = Main DB (auth: user, session tables)
 # NEON_LISTS_DATABASE_URL = Lists DB (lists, list_rows, user_api_keys, connections tables)
+# OAuth credentials       = For token refresh in Lambda workers
 
 # API keys (at minimum: GEMINI_API_KEY or OPENAI_API_KEY + EXA_API_KEY)
 aws secretsmanager create-secret --name enrichment/api-keys --region us-east-1 `
