@@ -46,6 +46,11 @@ import {
   type IntegrationConnectionPublic,
 } from '@/lib/integrations/connection-actions';
 import { createIntegrationColumn } from '@/lib/integrations/column-actions';
+import { getSlackConnections } from '@/lib/integrations/slack/connection-actions';
+import { getHubSpotConnections } from '@/lib/integrations/hubspot/connection-actions';
+import { getGoogleConnections } from '@/lib/integrations/google/connection-actions';
+import { SlackOAuthButton } from '@/components/integrations/slack/slack-oauth-button';
+import { HubSpotOAuthButton } from '@/components/integrations/hubspot/hubspot-oauth-button';
 import { submitEnrichmentJob, getWebSocketUrl } from '@/lib/aws-enrichment-client';
 import { InsufficientCreditsDialog } from '../insufficient-credits-dialog';
 import { checkEnrichmentCredits, reserveEnrichmentCredits, type CreditCheckResult } from '@/lib/credits/enrichment-credits';
@@ -156,15 +161,54 @@ export function IntegrationActionDialog({
     }
   }, [open, integration.providerKey]);
 
+  const isOAuthProvider = provider?.authType === 'oauth';
+
   const loadConnections = async () => {
     setLoadingConnections(true);
     try {
-      const result = await listIntegrationConnectionsByProvider(integration.providerKey);
-      if (result.success) {
-        setConnections(result.connections);
-        if (result.connections.length > 0 && !selectedConnectionId) {
-          setSelectedConnectionId(result.connections[0].id);
+      let loadedConnections: IntegrationConnectionPublic[] = [];
+      
+      if (isOAuthProvider) {
+        // Load OAuth connections based on provider
+        if (integration.providerKey === 'slack') {
+          const slackConns = await getSlackConnections();
+          loadedConnections = slackConns.map(c => ({
+            id: c.id,
+            name: c.name,
+            providerKey: 'slack',
+            createdAt: c.createdAt.toISOString(),
+            updatedAt: c.createdAt.toISOString(),
+          }));
+        } else if (integration.providerKey === 'hubspot') {
+          const hubspotConns = await getHubSpotConnections();
+          loadedConnections = hubspotConns.map(c => ({
+            id: c.id,
+            name: c.name,
+            providerKey: 'hubspot',
+            createdAt: c.createdAt.toISOString(),
+            updatedAt: c.createdAt.toISOString(),
+          }));
+        } else if (integration.providerKey === 'google_sheets' || integration.providerKey === 'gmail') {
+          const googleConns = await getGoogleConnections();
+          loadedConnections = googleConns.map(c => ({
+            id: c.id,
+            name: c.googleEmail,
+            providerKey: integration.providerKey,
+            createdAt: c.createdAt.toISOString(),
+            updatedAt: c.createdAt.toISOString(),
+          }));
         }
+      } else {
+        // Load API key connections
+        const result = await listIntegrationConnectionsByProvider(integration.providerKey);
+        if (result.success) {
+          loadedConnections = result.connections;
+        }
+      }
+      
+      setConnections(loadedConnections);
+      if (loadedConnections.length > 0 && !selectedConnectionId) {
+        setSelectedConnectionId(loadedConnections[0].id);
       }
     } catch (error) {
       console.error('Failed to load connections:', error);
@@ -410,7 +454,7 @@ export function IntegrationActionDialog({
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <Label>{provider?.name} Connection</Label>
-              {!showInlineCreate && (
+              {!isOAuthProvider && !showInlineCreate && (
                 <Button
                   variant="ghost"
                   size="sm"
@@ -428,6 +472,114 @@ export function IntegrationActionDialog({
                 <Loader2 className="h-4 w-4 animate-spin" />
                 Loading connections...
               </div>
+            ) : isOAuthProvider ? (
+              // OAuth provider UI
+              connections.length === 0 ? (
+                <div className="space-y-3">
+                  <Alert>
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertDescription>
+                      Connect your {provider?.name} account to continue.
+                    </AlertDescription>
+                  </Alert>
+                  <div className="flex gap-2">
+                    {integration.providerKey === 'slack' && (
+                      <SlackOAuthButton
+                        onSuccess={(connectionId, workspace) => {
+                          toast.success(`Connected to ${workspace}`);
+                          loadConnections();
+                        }}
+                        onError={(error) => toast.error(error)}
+                        buttonText="Connect Slack"
+                      />
+                    )}
+                    {integration.providerKey === 'hubspot' && (
+                      <HubSpotOAuthButton
+                        onSuccess={(connectionId, portal) => {
+                          toast.success(`Connected to ${portal}`);
+                          loadConnections();
+                        }}
+                        onError={(error) => toast.error(error)}
+                        buttonText="Connect HubSpot"
+                      />
+                    )}
+                    {(integration.providerKey === 'google_sheets' || integration.providerKey === 'gmail') && (
+                      <Button
+                        variant="outline"
+                        onClick={async () => {
+                          try {
+                            const res = await fetch('/api/integrations/google/auth');
+                            const data = await res.json();
+                            if (data.url) {
+                              const popup = window.open(data.url, 'google-oauth', 'width=600,height=700');
+                              const handleMessage = (event: MessageEvent) => {
+                                if (event.data?.type === 'GOOGLE_OAUTH_SUCCESS') {
+                                  window.removeEventListener('message', handleMessage);
+                                  toast.success('Google account connected');
+                                  loadConnections();
+                                } else if (event.data?.type === 'GOOGLE_OAUTH_ERROR') {
+                                  window.removeEventListener('message', handleMessage);
+                                  toast.error(event.data.error || 'Connection failed');
+                                }
+                              };
+                              window.addEventListener('message', handleMessage);
+                            }
+                          } catch {
+                            toast.error('Failed to start Google auth');
+                          }
+                        }}
+                      >
+                        <img src="https://www.google.com/s2/favicons?domain=google.com&sz=16" alt="" className="w-4 h-4 mr-2" />
+                        Connect Google
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <Select
+                    value={selectedConnectionId}
+                    onValueChange={setSelectedConnectionId}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select a connection..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {connections.map(conn => (
+                        <SelectItem key={conn.id} value={conn.id}>
+                          {conn.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <div className="flex gap-2">
+                    {integration.providerKey === 'slack' && (
+                      <SlackOAuthButton
+                        onSuccess={(connectionId, workspace) => {
+                          toast.success(`Connected to ${workspace}`);
+                          loadConnections();
+                        }}
+                        onError={(error) => toast.error(error)}
+                        buttonText="Add Another"
+                        variant="ghost"
+                        size="sm"
+                      />
+                    )}
+                    {integration.providerKey === 'hubspot' && (
+                      <HubSpotOAuthButton
+                        onSuccess={(connectionId, portal) => {
+                          toast.success(`Connected to ${portal}`);
+                          loadConnections();
+                        }}
+                        onError={(error) => toast.error(error)}
+                        buttonText="Add Another"
+                        variant="ghost"
+                        size="sm"
+                      />
+                    )}
+                  </div>
+                </div>
+              )
             ) : showInlineCreate ? (
               <div className="space-y-3 p-3 border rounded-lg bg-muted/30">
                 <div className="space-y-2">

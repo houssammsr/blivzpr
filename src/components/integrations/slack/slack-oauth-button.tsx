@@ -10,6 +10,8 @@ interface SlackOAuthButtonProps {
   onError?: (error: string) => void;
   buttonText?: string;
   disabled?: boolean;
+  variant?: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link';
+  size?: 'default' | 'sm' | 'lg' | 'icon';
 }
 
 interface OAuthMessage {
@@ -27,6 +29,8 @@ export function SlackOAuthButton({
   onError,
   buttonText = 'Connect Slack',
   disabled = false,
+  variant = 'outline',
+  size = 'default',
 }: SlackOAuthButtonProps) {
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
@@ -111,8 +115,8 @@ export function SlackOAuthButton({
     <Button
       onClick={handleConnect}
       disabled={disabled || loading}
-      variant="outline"
-      className="w-full"
+      variant={variant}
+      size={size}
     >
       {loading ? (
         <>

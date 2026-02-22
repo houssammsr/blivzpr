@@ -10,6 +10,8 @@ interface HubSpotOAuthButtonProps {
   onError?: (error: string) => void;
   buttonText?: string;
   disabled?: boolean;
+  variant?: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link';
+  size?: 'default' | 'sm' | 'lg' | 'icon';
 }
 
 interface OAuthMessage {
@@ -27,6 +29,8 @@ export function HubSpotOAuthButton({
   onError,
   buttonText = 'Connect HubSpot',
   disabled = false,
+  variant = 'outline',
+  size = 'default',
 }: HubSpotOAuthButtonProps) {
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
@@ -111,8 +115,8 @@ export function HubSpotOAuthButton({
     <Button
       onClick={handleConnect}
       disabled={disabled || loading}
-      variant="outline"
-      className="w-full"
+      variant={variant}
+      size={size}
     >
       {loading ? (
         <>
