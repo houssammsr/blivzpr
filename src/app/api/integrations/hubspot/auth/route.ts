@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
 import { getHubSpotOAuthService } from '@/lib/integrations/hubspot/oauth-service';
 
+export const dynamic = 'force-dynamic';
+
 /**
  * GET /api/integrations/hubspot/auth
  * Returns the HubSpot OAuth authorization URL for the current user

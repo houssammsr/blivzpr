@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getGoogleOAuthService } from '@/lib/integrations/google/oauth-service';
 
+export const dynamic = 'force-dynamic';
+
 /**
  * GET /api/integrations/google/callback
  * Handles the OAuth callback from Google
