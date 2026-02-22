@@ -33,7 +33,6 @@ import { ScrapeAnswerDialog } from './scrape-answer/scrape-answer-dialog';
 import { HttpApiDialog } from './http-api/http-api-dialog';
 import { IntegrationSearchDialog } from './integrations/integration-search-dialog';
 import { IntegrationActionDialog } from './integrations/integration-action-dialog';
-import { GoogleSlidesDialog } from './integrations/google-slides-dialog';
 import type { IntegrationDefinition } from '@/lib/integrations/registry';
 import type { ListColumn } from '@/db/schema';
 
@@ -288,42 +287,22 @@ export const AddColumnHeader = forwardRef<any, AddColumnHeaderProps>((props, ref
 
       {/* Integration Action Dialog - Route to custom dialogs for specific integrations */}
       {listId && selectedIntegration && (
-        <>
-          {selectedIntegration.key === 'google_slides.create_presentation' ? (
-            <GoogleSlidesDialog
-              open={integrationActionOpen}
-              onOpenChange={(open) => {
-                setIntegrationActionOpen(open);
-                if (!open) setSelectedIntegration(null);
-              }}
-              listId={listId}
-              columns={fullColumns.map((col: ListColumn) => ({ key: col.key, name: col.name }))}
-              rows={rowsForResearch.map((row: { id: string; data: Record<string, any> }, index: number) => ({
-                id: row.id,
-                rowIndex: index,
-                data: (row.data || {}) as Record<string, unknown>,
-              }))}
-              onComplete={onResearchComplete}
-            />
-          ) : (
-            <IntegrationActionDialog
-              open={integrationActionOpen}
-              onOpenChange={(open) => {
-                setIntegrationActionOpen(open);
-                if (!open) setSelectedIntegration(null);
-              }}
-              integration={selectedIntegration}
-              listId={listId}
-              columns={fullColumns.map((col: ListColumn) => ({ key: col.key, name: col.name }))}
-              rows={rowsForResearch.map((row: { id: string; data: Record<string, any> }, index: number) => ({
-                id: row.id,
-                rowIndex: index,
-                data: (row.data || {}) as Record<string, unknown>,
-              }))}
-              onComplete={onResearchComplete}
-            />
-          )}
-        </>
+        <IntegrationActionDialog
+          open={integrationActionOpen}
+          onOpenChange={(open) => {
+            setIntegrationActionOpen(open);
+            if (!open) setSelectedIntegration(null);
+          }}
+          integration={selectedIntegration}
+          listId={listId}
+          columns={fullColumns.map((col: ListColumn) => ({ key: col.key, name: col.name }))}
+          rows={rowsForResearch.map((row: { id: string; data: Record<string, any> }, index: number) => ({
+            id: row.id,
+            rowIndex: index,
+            data: (row.data || {}) as Record<string, unknown>,
+          }))}
+          onComplete={onResearchComplete}
+        />
       )}
     </>
   );
