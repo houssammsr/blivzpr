@@ -4,6 +4,18 @@ This guide walks you through adding a new OAuth-based integration. OAuth integra
 
 > **Looking for API key integrations?** See [add-integrations.mkd](add-integrations.mkd)
 
+## Already Implemented
+
+These OAuth integrations are already built and can be used as references:
+
+| Provider | Frontend | Backend | Uses |
+|----------|----------|---------|------|
+| **Google** (Slides, Sheets, Gmail) | `src/lib/integrations/google/` | `lambdas/integration-worker/services/google_*` | `googleOAuthConnections` table |
+| **HubSpot** | `src/lib/integrations/hubspot/` | `lambdas/integration-worker/services/hubspot_*` | `integrationConnections` table |
+| **Slack** | `src/lib/integrations/slack/` | `lambdas/integration-worker/services/slack_*` | `integrationConnections` table |
+
+**Copy these patterns for new OAuth integrations.**
+
 ---
 
 ## Overview
@@ -78,54 +90,47 @@ HUBSPOT_CLIENT_SECRET=your_client_secret
 
 ---
 
-## Step 3: Update Database Schema (If Needed)
+## Step 3: Database Schema (No Migration Needed)
 
-You have two options:
+We already have tables for OAuth connections:
 
-### Option A: Use Existing Google OAuth Pattern (Recommended for Google services)
+### Option A: Google Services → `googleOAuthConnections` table
 
-The `google_oauth_connections` table already handles Google services. Just add scopes.
+For Google (Slides, Sheets, Gmail), use the existing `googleOAuthConnections` table.
+This table stores separate access/refresh tokens with individual encryption.
 
-### Option B: Create Generic OAuth Table (For non-Google providers)
+### Option B: Other Providers → `integrationConnections` table (Recommended)
 
-If you're adding HubSpot, Salesforce, etc., consider a generic table:
+For HubSpot, Slack, Salesforce, etc., reuse the existing `integrationConnections` table:
 
 ```typescript
-// src/db/lists-schema.ts
-
-export const oauthConnections = pgTable('oauth_connections', {
-  id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+// Already exists in src/db/lists-schema.ts
+export const integrationConnections = pgTable('integration_connections', {
+  id: text('id').primaryKey(),
   userId: text('user_id').notNull(),
-  
-  // Provider identification
-  provider: text('provider').notNull(), // 'hubspot' | 'salesforce' | 'slack'
-  providerAccountId: text('provider_account_id').notNull(),
-  providerEmail: text('provider_email'),
-  providerName: text('provider_name'),
-  
-  // Encrypted tokens (AES-256-GCM)
-  encryptedAccessToken: text('encrypted_access_token').notNull(),
-  iv: text('iv').notNull(),
-  tag: text('tag').notNull(),
-  encryptedRefreshToken: text('encrypted_refresh_token'),
-  ivRefresh: text('iv_refresh'),
-  tagRefresh: text('tag_refresh'),
-  
-  // Token metadata
-  tokenExpiresAt: timestamp('token_expires_at'),
-  scopes: text('scopes').notNull(),
-  
-  // Lifecycle
-  createdAt: timestamp('created_at').$defaultFn(() => new Date()).notNull(),
-  updatedAt: timestamp('updated_at').$defaultFn(() => new Date()).notNull(),
-  revokedAt: timestamp('revoked_at'),
+  providerKey: text('provider_key').notNull(),  // 'hubspot' | 'slack' | etc.
+  name: text('name').notNull(),                  // "HubSpot - mycompany.com"
+  encryptedSecret: text('encrypted_secret'),     // Encrypted JSON with tokens
+  iv: text('iv'),
+  tag: text('tag'),
+  createdAt: timestamp('created_at'),
+  updatedAt: timestamp('updated_at'),
 });
 ```
 
-Run migration:
-```bash
-npx drizzle-kit push --config drizzle-lists.config.ts
+**Token storage pattern:** Store all token data as encrypted JSON:
+```typescript
+const tokenData = JSON.stringify({
+  access_token: tokens.access_token,
+  refresh_token: tokens.refresh_token,
+  expires_at: Date.now() + tokens.expires_in * 1000,
+  hub_id: userInfo.hub_id,  // Provider-specific metadata
+});
+const encrypted = encrypt(tokenData);
+// Store encrypted.encryptedData, encrypted.iv, encrypted.tag
 ```
+
+**No migration needed** — both tables already exist!
 
 ---
 
@@ -1354,3 +1359,73 @@ You can extend the existing Google OAuth:
 - Review the existing Google OAuth implementation for patterns
 - Check provider's OAuth documentation for specific requirements
 - Test with sandbox/developer accounts first
+
+---
+
+## Quick Reference: Implemented Integrations
+
+### Google (Slides, Sheets, Gmail)
+```
+Frontend:
+  src/lib/integrations/google/oauth-service.ts      # OAuth flow
+  src/lib/integrations/google/connection-actions.ts # DB operations
+  src/lib/integrations/google/slides-actions.ts     # Slides API
+  src/lib/integrations/google/sheets-actions.ts     # Sheets API
+  src/lib/integrations/google/gmail-actions.ts      # Gmail API
+  src/app/api/integrations/google/auth/route.ts     # Start OAuth
+  src/app/api/integrations/google/callback/route.ts # Handle callback
+  src/components/integrations/google/               # UI components
+
+Backend:
+  ai-enrichement-aws/lambdas/integration-worker/services/google_oauth_service.py
+  ai-enrichement-aws/lambdas/integration-worker/services/google_slides_service.py
+```
+
+### HubSpot
+```
+Frontend:
+  src/lib/integrations/hubspot/oauth-service.ts
+  src/lib/integrations/hubspot/connection-actions.ts
+  src/app/api/integrations/hubspot/auth/route.ts
+  src/app/api/integrations/hubspot/callback/route.ts
+  src/app/integrations/hubspot/success/page.tsx
+  src/app/integrations/hubspot/error/page.tsx
+  src/components/integrations/hubspot/hubspot-oauth-button.tsx
+
+Backend:
+  ai-enrichement-aws/lambdas/integration-worker/services/hubspot_oauth_service.py
+```
+
+### Slack
+```
+Frontend:
+  src/lib/integrations/slack/oauth-service.ts
+  src/lib/integrations/slack/connection-actions.ts
+  src/app/api/integrations/slack/auth/route.ts
+  src/app/api/integrations/slack/callback/route.ts
+  src/app/integrations/slack/success/page.tsx
+  src/app/integrations/slack/error/page.tsx
+  src/components/integrations/slack/slack-oauth-button.tsx
+
+Backend:
+  ai-enrichement-aws/lambdas/integration-worker/services/slack_oauth_service.py
+```
+
+### Environment Variables Needed
+
+```bash
+# .env (Frontend - Vercel)
+NEXT_PUBLIC_BASE_URL=https://blivz.com
+GOOGLE_CLIENT_ID=...
+GOOGLE_CLIENT_SECRET=...
+HUBSPOT_CLIENT_ID=...
+HUBSPOT_CLIENT_SECRET=...
+SLACK_CLIENT_ID=...
+SLACK_CLIENT_SECRET=...
+
+# AWS Secrets Manager (Backend - for token refresh)
+# Add to enrichment/database secret:
+# GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET
+# HUBSPOT_CLIENT_ID, HUBSPOT_CLIENT_SECRET
+# (Slack tokens don't expire, so not needed)
+```

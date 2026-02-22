@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSlackOAuthService } from '@/lib/integrations/slack/oauth-service';
 
+export const dynamic = 'force-dynamic';
+
 /**
  * GET /api/integrations/slack/callback
  * Handles the OAuth callback from Slack

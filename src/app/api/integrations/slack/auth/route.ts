@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
 import { getSlackOAuthService } from '@/lib/integrations/slack/oauth-service';
 
+export const dynamic = 'force-dynamic';
+
 /**
  * GET /api/integrations/slack/auth
  * Returns the Slack OAuth authorization URL for the current user

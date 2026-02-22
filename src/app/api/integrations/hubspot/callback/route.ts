@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getHubSpotOAuthService } from '@/lib/integrations/hubspot/oauth-service';
 
+export const dynamic = 'force-dynamic';
+
 /**
  * GET /api/integrations/hubspot/callback
  * Handles the OAuth callback from HubSpot
