@@ -45,7 +45,7 @@ Parameters:
 
   LambdaLayerVersion:
     Type: Number
-    Default: 50
+    Default: 51
     Description: Version number of the enrichment-shared-code Lambda Layer
 
   SQSQueueArn:

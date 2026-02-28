@@ -31,6 +31,13 @@ export const AVAILABLE_SERVICES = [
     link: 'https://platform.deepseek.com/',
   },
   {
+    name: 'openrouter',
+    label: 'OpenRouter',
+    description: 'Unified API for 300+ AI models (OpenAI, Anthropic, Google, Meta, etc.)',
+    placeholder: 'sk-or-v1-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx',
+    link: 'https://openrouter.ai/settings/keys',
+  },
+  {
     name: 'brave',
     label: 'Brave Search',
     description: 'Used for Eagle research web search',

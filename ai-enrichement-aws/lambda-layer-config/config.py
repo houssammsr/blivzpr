@@ -139,6 +139,9 @@ class AgentConfig(BaseSettings):
         elif provider == 'azure':
             self.azure_openai_api_key = api_key
             os.environ['AZURE_OPENAI_API_KEY'] = api_key
+        elif provider == 'openrouter':
+            self.openrouter_api_key = api_key
+            os.environ['OPENROUTER_API_KEY'] = api_key
         else:
             logger.warning(f"Unknown provider for user API key: {provider}")
     

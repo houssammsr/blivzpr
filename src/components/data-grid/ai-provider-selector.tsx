@@ -1,6 +1,7 @@
 'use client';
 
 import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 import {
   Select,
   SelectContent,
@@ -81,6 +82,16 @@ export const AI_PROVIDER_CONFIGS = {
       reasoning: ['grok-3', 'grok-4-fast-reasoning', 'grok-4-fast-non-reasoning','grok-3-mini'],
     },
   },
+  openrouter: {
+    name: 'OpenRouter',
+    models: {
+      // OpenRouter supports 300+ models via free-text input (format: provider/model)
+      // These are empty because users type model IDs directly
+      default: [] as readonly string[],
+      fast: [] as readonly string[],
+      reasoning: [] as readonly string[],
+    },
+  },
 } as const;
 
 // Provider selection options (BYOK and non-BYOK variants)
@@ -97,6 +108,7 @@ export const PROVIDER_OPTIONS = [
   { key: 'anthropic-byok', provider: 'anthropic', name: 'Anthropic Claude (BYOK)', byok: true },
   { key: 'deepseek-byok', provider: 'deepseek', name: 'DeepSeek (BYOK)', byok: true },
   { key: 'gemini-byok', provider: 'gemini', name: 'Google Gemini (BYOK)', byok: true },
+  { key: 'openrouter-byok', provider: 'openrouter', name: 'OpenRouter (BYOK)', byok: true },
 ] as const;
 
 // Legacy export for backwards compatibility
@@ -167,9 +179,18 @@ export function AiProviderSelector({
   // Get current option key from provider + byok state
   const currentOptionKey = useBYOK ? `${provider}-byok` : provider;
 
+  // OpenRouter uses free-text model input (300+ models)
+  const isOpenRouter = provider === 'openrouter';
+
   const handleProviderOptionChange = (optionKey: string) => {
     const { provider: newProvider, byok } = getProviderFromOptionKey(optionKey as ProviderOptionKey);
     onProviderChange(newProvider, byok);
+    // OpenRouter: clear models so user types their own
+    if (newProvider === 'openrouter') {
+      onReasoningModelChange('');
+      onScrapingModelChange('');
+      return;
+    }
     // Auto-select first models of new provider
     const models = getModelsForProvider(newProvider, byok);
     const firstReasoningModel = models.reasoning[0];
@@ -211,38 +232,58 @@ export function AiProviderSelector({
 
       {/* Model Selectors */}
       <div className={showScrapingModel ? "grid grid-cols-2 gap-3" : "grid grid-cols-1 gap-3"}>
-        {/* Reasoning Model Selector */}
+        {/* Reasoning Model */}
         <div className="space-y-2">
-          <Label className="text-xs text-muted-foreground">Reasoning Model</Label>
-          <Select value={reasoningModel} onValueChange={onReasoningModelChange}>
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {reasoningModels.map((modelName) => (
-                <SelectItem key={modelName} value={modelName}>
-                  {modelName}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        {showScrapingModel && (
-          <div className="space-y-2">
-            <Label className="text-xs text-muted-foreground">Scraping Model</Label>
-            <Select value={scrapingModel} onValueChange={onScrapingModelChange}>
+          <Label className="text-xs text-muted-foreground">
+            {isOpenRouter ? 'Model' : 'Reasoning Model'}
+          </Label>
+          {isOpenRouter ? (
+            <Input
+              value={reasoningModel}
+              onChange={(e) => onReasoningModelChange(e.target.value)}
+              placeholder="e.g. openai/gpt-4o"
+            />
+          ) : (
+            <Select value={reasoningModel} onValueChange={onReasoningModelChange}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {fastModels.map((modelName) => (
+                {reasoningModels.map((modelName) => (
                   <SelectItem key={modelName} value={modelName}>
                     {modelName}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
+          )}
+        </div>
+
+        {showScrapingModel && (
+          <div className="space-y-2">
+            <Label className="text-xs text-muted-foreground">
+              {isOpenRouter ? 'Fast Model' : 'Scraping Model'}
+            </Label>
+            {isOpenRouter ? (
+              <Input
+                value={scrapingModel}
+                onChange={(e) => onScrapingModelChange(e.target.value)}
+                placeholder="e.g. openai/gpt-4o-mini"
+              />
+            ) : (
+              <Select value={scrapingModel} onValueChange={onScrapingModelChange}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {fastModels.map((modelName) => (
+                    <SelectItem key={modelName} value={modelName}>
+                      {modelName}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
           </div>
         )}
       </div>

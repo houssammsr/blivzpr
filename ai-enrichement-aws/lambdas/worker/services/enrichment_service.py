@@ -163,6 +163,8 @@ class EnrichmentService:
                     api_keys['DEEPSEEK_API_KEY'] = user_api_key
                 elif ai_provider == 'azure':
                     api_keys['AZURE_OPENAI_API_KEY'] = user_api_key
+                elif ai_provider == 'openrouter':
+                    api_keys['OPENROUTER_API_KEY'] = user_api_key
             
             # Inject API keys into the global config (used by raven_graph.py, falcon_graph.py, and ai_text_graph.py)
             logger.info("Injecting API keys into config for pydantic-ai")
