@@ -7,6 +7,7 @@ import { type ColumnType } from '@/lib/csv/infer-column-types';
 
 // QStash and Redis Configuration
 const QSTASH_TOKEN = process.env.QSTASH_TOKEN;
+const QSTASH_URL = process.env.QSTASH_URL || 'https://qstash-us-east-1.upstash.io';
 const QSTASH_WORKER_URL = process.env.QSTASH_WORKER_URL;
 const UPSTASH_REDIS_REST_URL = process.env.UPSTASH_REDIS_REST_URL;
 const UPSTASH_REDIS_REST_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -20,7 +21,10 @@ if (!UPSTASH_REDIS_REST_URL || !UPSTASH_REDIS_REST_TOKEN) {
 }
 
 // Initialize clients
-const qstash = new Client({ token: QSTASH_TOKEN });
+const qstash = new Client({
+  token: QSTASH_TOKEN,
+  baseUrl: QSTASH_URL,
+});
 const redis = new Redis({
   url: UPSTASH_REDIS_REST_URL,
   token: UPSTASH_REDIS_REST_TOKEN,

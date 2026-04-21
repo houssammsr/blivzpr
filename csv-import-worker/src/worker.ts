@@ -20,7 +20,7 @@ async function selfEnqueue(
   env: Bindings,
   message: WorkerMessage
 ): Promise<void> {
-  const url = `https://qstash.upstash.io/v2/publish/${encodeURIComponent(env.QSTASH_SELF_URL)}`;
+  const url = `https://qstash-us-east-1.upstash.io/v2/publish/${encodeURIComponent(env.QSTASH_SELF_URL)}`;
   const response = await fetch(url, {
     method: "POST",
     headers: {
