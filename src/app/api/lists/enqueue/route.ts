@@ -10,7 +10,7 @@ const QSTASH_TOKEN = process.env.QSTASH_TOKEN;
 const QSTASH_URL = process.env.QSTASH_URL || 'https://qstash-us-east-1.upstash.io';
 const QSTASH_WORKER_URL = process.env.QSTASH_WORKER_URL;
 const UPSTASH_REDIS_REST_URL = process.env.UPSTASH_REDIS_REST_URL;
-const UPSTASH_REDIS_REST_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN;
+const UPSTASH_REDIS_REST_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN; 
 
 if (!QSTASH_TOKEN || !QSTASH_WORKER_URL) {
   throw new Error('Missing QStash configuration environment variables');
