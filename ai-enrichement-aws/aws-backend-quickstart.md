@@ -156,15 +156,11 @@ aws secretsmanager create-secret --name enrichment/database --region us-east-1 `
     "NEON_DATABASE_URL":"postgresql://user:password@main-db-host/dbname",
     "NEON_LISTS_DATABASE_URL":"postgresql://user:password@lists-db-host/dbname",
     "GOOGLE_CLIENT_ID":"your-google-client-id.apps.googleusercontent.com",
-    "GOOGLE_CLIENT_SECRET":"your-google-client-secret",
-    "HUBSPOT_CLIENT_ID":"your-hubspot-client-id",
-    "HUBSPOT_CLIENT_SECRET":"your-hubspot-client-secret",
-    "SLACK_CLIENT_ID":"your-slack-client-id",
-    "SLACK_CLIENT_SECRET":"your-slack-client-secret"
+    "GOOGLE_CLIENT_SECRET":"your-google-client-secret"
   }'
 # NEON_DATABASE_URL       = Main DB (auth: user, session tables)
 # NEON_LISTS_DATABASE_URL = Lists DB (lists, list_rows, user_api_keys, connections tables)
-# OAuth credentials       = For token refresh in Lambda workers
+# OAuth credentials       = For Google integrations in Lambda workers
 
 # API keys (at minimum: GEMINI_API_KEY or OPENAI_API_KEY + EXA_API_KEY)
 aws secretsmanager create-secret --name enrichment/api-keys --region us-east-1 `
