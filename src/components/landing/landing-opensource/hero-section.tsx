@@ -30,7 +30,7 @@ export default function HeroSection() {
               </h1>
               <div className="mt-6 flex items-center gap-3">
                 <Button asChild variant="outline" className="pr-1.5">
-                  <Link href="/sign-in">
+                  <Link href="/login">
                     <span className="text-nowrap">Login</span>
                     <ChevronRight className="opacity-50" />
                   </Link>
